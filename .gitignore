@@ -1,0 +1,9 @@
+# Lokale Werkzeug-/Editor-Dateien
+.claude/
+.vscode/
+.idea/
+node_modules/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
