@@ -1,0 +1,1 @@
+# Homeassistant-Frigate-Card
