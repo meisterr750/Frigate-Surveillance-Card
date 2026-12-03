@@ -3,7 +3,7 @@
 > 🤖 **Mit KI erstellt:** Diese Karten wurden vollständig mit künstlicher Intelligenz
 > (Claude von Anthropic) programmiert und dokumentiert – nach den Vorgaben und Wünschen von
 > meisterr750. Bitte vor dem dauerhaften Einsatz ausprobieren und Fehler oder Wünsche gern als
-> [Issue](https://github.com/meisterr750/Homeassistant-Frigate-Card/issues) melden.
+> [Issue](https://github.com/meisterr750/Frigate-Surveillance-Card/issues) melden.
 
 Dashboard-Karten für Home Assistant und **Frigate** – für Computer, Tablet und Handy.
 Ein Paket, zwei Karten:
@@ -72,11 +72,11 @@ Beide Karten stecken in **einer** Datei – du installierst sie einmal und kanns
 
 1. **HACS → ⋮ (oben rechts) → Benutzerdefinierte Repositories**
    (ab Home Assistant 2026.11: **Einstellungen → Marketplace**)
-2. Repository: `https://github.com/meisterr750/Homeassistant-Frigate-Card` – Typ: **Dashboard** → **Hinzufügen**
+2. Repository: `https://github.com/meisterr750/Frigate-Surveillance-Card` – Typ: **Dashboard** → **Hinzufügen**
 3. Nach **Frigate Surveillance Card** suchen → **Herunterladen**
 4. Unter **Einstellungen → Dashboards → ⋮ → Ressourcen** prüfen, ob die Karte eingetragen ist.
    Falls nicht, als **JavaScript-Modul** hinzufügen – den genauen Pfad zeigt HACS unten auf der
-   Seite der Karte an (typischerweise `/hacsfiles/Homeassistant-Frigate-Card/frigate-surveillance-card.js`).
+   Seite der Karte an (typischerweise `/hacsfiles/Frigate-Surveillance-Card/frigate-surveillance-card.js`).
 5. Browser neu laden (in der Home-Assistant-App ggf. „Frontend-Cache zurücksetzen“).
 
 Neue Versionen erscheinen danach als Update in Home Assistant.

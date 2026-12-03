@@ -8,7 +8,7 @@ if (!customElements.get(TAG)) customElements.define(TAG, FrigateSurveillanceCard
 if (!customElements.get(CAM_TAG)) customElements.define(CAM_TAG, FrigateSurveillanceCameraCard);
 
 window.customCards = window.customCards || [];
-const DOC_URL = 'https://github.com/meisterr750/Homeassistant-Frigate-Card';
+const DOC_URL = 'https://github.com/meisterr750/Frigate-Surveillance-Card';
 if (!window.customCards.some((c) => c.type === TAG)) {
   window.customCards.push({
     type: TAG,
