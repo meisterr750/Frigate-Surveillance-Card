@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -49,6 +49,8 @@ const STR = {
     camera_count: '{a}/{b} online', open_live: 'Live ansehen', jump_next_rec: 'Zur nächsten Aufnahme springen',
     edit_grid: 'Raster bearbeiten', columns: 'Spalten', rows: 'Zeilen', fill: 'Auffüllen', reset: 'Zurücksetzen', done: 'Fertig',
     empty_slot: '— leer —', pick_camera: 'Kamera oben auswählen', empty_tile: 'Leere Kachel – über „Raster bearbeiten“ belegen',
+    replay: 'Rückblick', replay_n: 'Letzte {n} s', pick_entity: 'Bitte im Karten-Editor eine Frigate-Kamera auswählen.',
+    cam_missing: 'Kamera nicht gefunden: {id}',
     remove: 'Entfernen', date: 'Datum', show_all: 'Alle', prev_day: 'Vorheriger Tag', next_day: 'Nächster Tag', no_recording_short: 'Keine Aufnahme',
     tl_hint: 'Blaue Spur: Aufnahmen von {cam} (ausgewählte Kachel). Ziehen zum Spulen, Mausrad zum Zoomen.',
     swipe_hint: 'Wischen für nächste Kamera', no_ptz: 'Keine PTZ-Funktionen', zoom: 'Zoom', service_failed: 'Aktion fehlgeschlagen',
@@ -87,6 +89,8 @@ const STR = {
     camera_count: '{a}/{b} online', open_live: 'Watch live', jump_next_rec: 'Jump to next recording',
     edit_grid: 'Edit grid', columns: 'Columns', rows: 'Rows', fill: 'Fill', reset: 'Reset', done: 'Done',
     empty_slot: '— empty —', pick_camera: 'Pick a camera above', empty_tile: 'Empty tile – assign one via “Edit grid”',
+    replay: 'Replay', replay_n: 'Last {n} s', pick_entity: 'Please choose a Frigate camera in the card editor.',
+    cam_missing: 'Camera not found: {id}',
     remove: 'Remove', date: 'Date', show_all: 'All', prev_day: 'Previous day', next_day: 'Next day', no_recording_short: 'No recording',
     tl_hint: 'Blue track: recordings of {cam} (selected tile). Drag to scrub, scroll to zoom.',
     swipe_hint: 'Swipe for next camera', no_ptz: 'No PTZ features', zoom: 'Zoom', service_failed: 'Action failed',

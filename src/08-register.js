@@ -5,14 +5,26 @@
 Object.assign(FrigateSurveillanceCard.prototype, PlaybackMixin, EventsMixin);
 
 if (!customElements.get(TAG)) customElements.define(TAG, FrigateSurveillanceCard);
+if (!customElements.get(CAM_TAG)) customElements.define(CAM_TAG, FrigateSurveillanceCameraCard);
 
 window.customCards = window.customCards || [];
+const DOC_URL = 'https://github.com/meisterr750/Homeassistant-Frigate-Card';
 if (!window.customCards.some((c) => c.type === TAG)) {
   window.customCards.push({
     type: TAG,
     name: 'Frigate Surveillance Card',
     description: 'Vollflächige Überwachungs-Oberfläche für Frigate: Live-Raster, Zeitleiste und Ereignisse.',
     preview: false,
+    documentationURL: DOC_URL,
+  });
+}
+if (!window.customCards.some((c) => c.type === CAM_TAG)) {
+  window.customCards.push({
+    type: CAM_TAG,
+    name: 'Frigate Kamera',
+    description: 'Eine Frigate-Kamera live – mit Status, Rückblick, letzten Ereignissen, PTZ und Vollbild.',
+    preview: true,
+    documentationURL: DOC_URL,
   });
 }
 

@@ -195,7 +195,11 @@ select, input[type=date] {
   background: rgba(10,12,16,.55); padding: 10px; flex-wrap: wrap;
 }
 .grid.editing .tile.empty .t-edit { background: transparent; }
-.t-slot { position: absolute; left: 8px; top: 6px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.7); }
+.grid.editing .t-top, .grid.editing .tile.empty .hint, .grid.editing .lv-msg { display: none; }
+.t-slot {
+  position: absolute; left: 8px; top: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: #fff; background: rgba(43,140,255,.85);
+}
 .t-edit select { max-width: min(220px, 80%); background: rgba(20,23,28,.95); }
 .t-edit .ib { background: rgba(20,23,28,.95); }
 
@@ -361,4 +365,5 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .ev-count { display: none; }
 .root.s-phone .ptz { bottom: 190px; right: 8px; }
 .root.s-phone .toast { bottom: 200px; }
+${CLIP_CSS}
 `;

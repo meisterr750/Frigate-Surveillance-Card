@@ -7,3 +7,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Lokale Test-Demo (nicht im Repository)
+demo/

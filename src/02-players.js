@@ -292,6 +292,14 @@ class FscLiveView extends HTMLElement {
           }
         });
         await this._mse.start();
+        // Kommt trotz Verbindung kein Bild, auf den HA-Player umschalten
+        clearTimeout(this._mseWatch);
+        this._mseWatch = setTimeout(() => {
+          if (token !== this._streamToken || this.classList.contains('playing')) return;
+          this._stopStream();
+          this.cam.provider = 'auto';
+          this._apply();
+        }, 12000);
         return;
       } catch (e) {
         if (token !== this._streamToken) return;

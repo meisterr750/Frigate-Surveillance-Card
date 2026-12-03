@@ -42,6 +42,7 @@ function customDef(cols, rows) {
 
 class FrigateSurveillanceCard extends HTMLElement {
   static getStubConfig() { return {}; }
+  static getConfigElement() { return document.createElement(EDITOR_TAG); }
 
   constructor() {
     super();
@@ -71,6 +72,17 @@ class FrigateSurveillanceCard extends HTMLElement {
     c.cameras = config.cameras ? config.cameras.map((x) => (typeof x === 'string' ? { entity: x } : { ...x })) : null;
     if (c.cameras && c.cameras.some((x) => !x.entity)) throw new Error('Each camera needs an "entity"');
     c.exclude = Array.isArray(c.exclude) ? c.exclude : [];
+    if (c.camera_options && typeof c.camera_options !== 'object') throw new Error('"camera_options" must be a mapping');
+    // Nur der Titel geändert (z. B. beim Tippen im Editor)? Dann nicht alles neu aufbauen.
+    if (this._built && this._config) {
+      const strip = (o) => JSON.stringify({ ...o, title: null });
+      if (strip(this._config) === strip(c)) {
+        this._config = c;
+        const el = this.$('.ttl');
+        if (el) el.textContent = c.title || this.t('title');
+        return;
+      }
+    }
     this._config = c;
     if (this._built) this._teardown(true);
     if (this._hass) this._init();
@@ -209,6 +221,9 @@ class FrigateSurveillanceCard extends HTMLElement {
           return ba - bb || na.localeCompare(nb);
         });
     }
+    // Einzel-Optionen aus dem grafischen Editor (gelten auch bei automatischer Kamerasuche)
+    const opts = c.camera_options && typeof c.camera_options === 'object' ? c.camera_options : {};
+    confs = confs.map((x) => ({ ...(opts[x.entity] || {}), ...x }));
     this._camsSig = confs.map((x) => x.entity).sort().join(',');
     this._cams = confs.filter((x) => h.states[x.entity]).map((x) => buildCamera(h, x, c, this.t.bind(this)));
     this._camMap = new Map(this._cams.map((x) => [x.id, x]));
@@ -400,21 +415,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     if (this._camModal) this._updateCamSettings();
   }
 
-  _camStatus(cam) {
-    const h = this._hass;
-    const so = h.states[cam.id];
-    const offline = !so || so.state === 'unavailable';
-    const rec = cam.swRec ? h.states[cam.swRec]?.state === 'on' : so?.state === 'recording';
-    const detect = cam.swDetect ? h.states[cam.swDetect]?.state === 'on' : true;
-    const motion = cam.motion ? h.states[cam.motion]?.state === 'on' : false;
-    const objects = [];
-    for (const o of cam.occupancy) {
-      if (h.states[o.id]?.state !== 'on') continue;
-      const n = o.count ? parseInt(h.states[o.count]?.state, 10) : 1;
-      objects.push({ label: o.label, n: isFinite(n) && n > 0 ? n : 1 });
-    }
-    return { offline, rec, detect, motion, objects };
-  }
+  _camStatus(cam) { return cameraStatus(this._hass, cam); }
 
   _statusText(cam) {
     const s = cam._status || this._camStatus(cam);
@@ -877,6 +878,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       if (top.dataset.kind === 'event') {
         if (e.key === 'ArrowLeft') this._modalStep(-1);
         if (e.key === 'ArrowRight') this._modalStep(1);
+        if (e.key === ' ' && this._evPlayer) { e.preventDefault(); this._evPlayer.toggle(); }
       }
       return;
     }

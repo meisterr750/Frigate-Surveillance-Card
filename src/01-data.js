@@ -167,6 +167,22 @@ function buildCamera(hass, conf, defaults, t) {
   return cam;
 }
 
+/** Aktueller Zustand einer Kamera: offline, Aufnahme, Erkennung, Bewegung, erkannte Objekte. */
+function cameraStatus(hass, cam) {
+  const so = hass.states[cam.id];
+  const offline = !so || so.state === 'unavailable';
+  const rec = cam.swRec ? hass.states[cam.swRec]?.state === 'on' : so?.state === 'recording';
+  const detect = cam.swDetect ? hass.states[cam.swDetect]?.state === 'on' : true;
+  const motion = cam.motion ? hass.states[cam.motion]?.state === 'on' : false;
+  const objects = [];
+  for (const o of cam.occupancy) {
+    if (hass.states[o.id]?.state !== 'on') continue;
+    const n = o.count ? parseInt(hass.states[o.count]?.state, 10) : 1;
+    objects.push({ label: o.label, n: isFinite(n) && n > 0 ? n : 1 });
+  }
+  return { offline, rec, detect, motion, objects };
+}
+
 function switchLabel(hass, sw, cam, t) {
   const k = 'sw_' + sw.key;
   const tr = t(k);

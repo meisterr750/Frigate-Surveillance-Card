@@ -300,7 +300,7 @@ const EventsMixin = {
     setSeg(mode);
     this._evPlayer?.stop();
     this._evPlayer = null;
-    box.querySelectorAll('video, img, .msg').forEach((x) => x.remove());
+    box.querySelectorAll('video, img, .msg, .clip').forEach((x) => x.remove());
     box.classList.add('loading');
     const showSnapshot = async (note) => {
       const img = document.createElement('img');
@@ -321,29 +321,33 @@ const EventsMixin = {
       }
     };
     if (mode !== 'clip') { await showSnapshot(); return; }
-    const v = document.createElement('video');
-    v.controls = true;
-    v.playsInline = true;
-    v.setAttribute('playsinline', '');
-    v.muted = true;
-    v.autoplay = true;
-    box.prepend(v);
-    const p = new RecPlayer(v, this);
-    this._evPlayer = p;
+    // Eigene Abspielleiste: Länge aus den Ereignisdaten, Ereignis-Zeitraum markiert
+    const host = document.createElement('div');
+    host.className = 'clip';
+    box.prepend(host);
     const s = ev.start_time - (Number(this._config.clip_pre) || 0);
-    const e = (ev.end_time || nowS()) + (Number(this._config.clip_post) || 0);
-    const sources = [
-      { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, s, Math.min(e, nowS())) },
-      { kind: 'hls', path: this.api.pVodEvent(ev._inst, ev.id) },
-    ];
+    const e = Math.min((ev.end_time || nowS()) + (Number(this._config.clip_post) || 0), nowS());
+    const p = new ClipPlayer(host, this, {
+      start: s,
+      end: e,
+      markS: ev.start_time,
+      markE: ev.end_time || e,
+      muted: true,
+      docked: true,
+      sourcesFor: (from) => [
+        { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, from, e) },
+        { kind: 'hls', path: this.api.pVodRange(ev._inst, ev.camera, from, e) },
+      ],
+    });
+    this._evPlayer = p;
     try {
-      const used = await p.load(sources, 0);
+      const used = await p.load(s);
       if (!used || this._evPlayer !== p) return;
       box.classList.remove('loading');
-      v.play().catch(() => {});
     } catch (err) {
       if (this._evPlayer !== p) return;
-      v.remove();
+      p.destroy();
+      host.remove();
       this._evPlayer = null;
       await showSnapshot(this.t('clip_unavailable'));
     }
