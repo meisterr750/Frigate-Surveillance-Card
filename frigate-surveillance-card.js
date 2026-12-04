@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -48,12 +48,12 @@ const STR = {
     motion: 'Bewegung', recording: 'Aufnahme', live_now: 'LIVE', select_camera: 'Kamera wählen',
     camera_count: '{a}/{b} online', open_live: 'Live ansehen', jump_next_rec: 'Zur nächsten Aufnahme springen',
     edit_grid: 'Raster bearbeiten', columns: 'Spalten', rows: 'Zeilen', fill: 'Auffüllen', reset: 'Zurücksetzen', done: 'Fertig',
-    empty_slot: '— leer —', pick_camera: 'Kamera oben auswählen', empty_tile: 'Leere Kachel – über „Raster bearbeiten“ belegen',
-    replay: 'Rückblick', replay_n: 'Letzte {n} s', pick_entity: 'Bitte im Karten-Editor eine Frigate-Kamera auswählen.',
+    empty_slot: '— leer —', pick_camera: 'Kamera oben auswählen', empty_tile: 'Leere Kachel – über „Raster bearbeiten“ belegen', empty_tile_ro: 'Keine Kamera zugewiesen',
+    pick_entity: 'Bitte im Karten-Editor eine Frigate-Kamera auswählen.',
     cam_missing: 'Kamera nicht gefunden: {id}',
     remove: 'Entfernen', date: 'Datum', show_all: 'Alle', prev_day: 'Vorheriger Tag', next_day: 'Nächster Tag', no_recording_short: 'Keine Aufnahme',
     tl_hint: 'Blaue Spur: Aufnahmen von {cam} (ausgewählte Kachel). Ziehen zum Spulen, Mausrad zum Zoomen.',
-    swipe_hint: 'Wischen für nächste Kamera', no_ptz: 'Keine PTZ-Funktionen', zoom: 'Zoom', service_failed: 'Aktion fehlgeschlagen',
+    swipe_hint: 'Wischen für nächste Kamera', no_ptz: 'Keine PTZ-Funktionen', zoom: 'Zoom', service_failed: 'Aktion fehlgeschlagen', save_failed: 'Raster konnte nicht gespeichert werden',
   },
   en: {
     title: 'Surveillance',
@@ -88,12 +88,12 @@ const STR = {
     motion: 'Motion', recording: 'Recording', live_now: 'LIVE', select_camera: 'Select camera',
     camera_count: '{a}/{b} online', open_live: 'Watch live', jump_next_rec: 'Jump to next recording',
     edit_grid: 'Edit grid', columns: 'Columns', rows: 'Rows', fill: 'Fill', reset: 'Reset', done: 'Done',
-    empty_slot: '— empty —', pick_camera: 'Pick a camera above', empty_tile: 'Empty tile – assign one via “Edit grid”',
-    replay: 'Replay', replay_n: 'Last {n} s', pick_entity: 'Please choose a Frigate camera in the card editor.',
+    empty_slot: '— empty —', pick_camera: 'Pick a camera above', empty_tile: 'Empty tile – assign one via “Edit grid”', empty_tile_ro: 'No camera assigned',
+    pick_entity: 'Please choose a Frigate camera in the card editor.',
     cam_missing: 'Camera not found: {id}',
     remove: 'Remove', date: 'Date', show_all: 'All', prev_day: 'Previous day', next_day: 'Next day', no_recording_short: 'No recording',
     tl_hint: 'Blue track: recordings of {cam} (selected tile). Drag to scrub, scroll to zoom.',
-    swipe_hint: 'Swipe for next camera', no_ptz: 'No PTZ features', zoom: 'Zoom', service_failed: 'Action failed',
+    swipe_hint: 'Swipe for next camera', no_ptz: 'No PTZ features', zoom: 'Zoom', service_failed: 'Action failed', save_failed: 'Could not save the grid',
   },
 };
 
@@ -448,9 +448,9 @@ function buildCamera(hass, conf, defaults, t) {
   const st = hass.states[id];
   const attrs = st?.attributes || {};
   const camObj = objId(id);
-  const frigate = conf.frigate_name || conf.camera_name || attrs.camera_name || camObj;
-  let inst = conf.instance_id || defaults.instance_id;
-  if (!inst) inst = attrs.client_id && attrs.client_id !== 'None' ? attrs.client_id : 'frigate';
+  // Kameraname in Frigate und Frigate-Server liefert die Frigate-Integration selbst mit
+  const frigate = attrs.camera_name || camObj;
+  const inst = attrs.client_id && attrs.client_id !== 'None' ? attrs.client_id : 'frigate';
   const cam = {
     id,
     name: conf.name || attrs.friendly_name || frigate,
@@ -1097,8 +1097,10 @@ class ClipPlayer {
 
   /** Lädt den Clip ab Wanduhrzeit `from`. */
   async load(from = this.start) {
-    from = clamp(from, this.start, this.end - 0.5);
+    // Die Adressen von Frigate kennen nur ganze Sekunden
+    from = Math.floor(clamp(from, this.start, this.end - 0.5));
     this.base = from;
+    this._seekTok = (this._seekTok || 0) + 1;
     this.host.classList.add('cp-loading');
     const used = await this.player.load(this.o.sourcesFor(from), 0);
     if (!used) return null;
@@ -1109,16 +1111,33 @@ class ClipPlayer {
     return used;
   }
 
+  /*
+   * Springen: Nur wenn die Quelle wirklich spulbar ist (z. B. HLS), wird direkt gesprungen.
+   * Frigate-Clips kommen oft als Datenstrom – dort ignoriert der Browser das Springen, auch
+   * innerhalb des schon geladenen Teils. Dann wird der Clip ab der Zielzeit neu geladen.
+   */
   seek(t) {
     t = clamp(t, this.start, this.end - 0.2);
     const rel = t - this.base;
     const v = this.video;
-    if (rel >= 0 && (this._covers(v.buffered, rel, false) || this._covers(v.seekable, rel, true))) {
-      try { v.currentTime = rel; } catch (e) { /* ignore */ }
+    if (rel >= 0 && isFinite(v.duration) && this._covers(v.seekable, rel, true)) {
+      const tok = this._seekTok = (this._seekTok || 0) + 1;
+      try { v.currentTime = rel; } catch (e) { this._reload(t); return; }
       this._ui();
+      // Prüfen, ob der Sprung geklappt hat – sonst neu laden
+      const check = (late) => {
+        if (tok !== this._seekTok || !this.video.isConnected) return;
+        if (v.seeking) { if (late) this._reload(t); else setTimeout(() => check(true), 3000); return; }
+        const expected = rel + (v.paused ? 0 : 1.5 * this.rate);
+        if (!late && Math.abs(v.currentTime - expected) > 2.5) this._reload(t);
+      };
+      setTimeout(() => check(false), 1500);
       return;
     }
-    this.load(t).catch(() => this.o.onError?.());
+    this._reload(t);
+  }
+  _reload(t) {
+    this.load(t).catch(() => { this.host.classList.remove('cp-loading'); this.o.onError?.(); });
   }
   skip(d) { this.seek(this.pos + d); }
   toggle() {
@@ -1989,11 +2008,8 @@ ${CLIP_CSS}
 /* ------------------------------------------------------------------ */
 const DEFAULTS = {
   title: null,
-  instance_id: null,
   cameras: null,
   exclude: [],
-  grid: null,
-  phone_grid: null,
   live_provider: 'auto',
   grid_live: true,
   max_live_streams: 16,
@@ -2011,7 +2027,6 @@ const DEFAULTS = {
   timeline_hours: 6,
   gallery_image: 'thumbnail',
   storage_key: null,
-  sync_grid: true,
 };
 const MAX_COLS = 6;
 const MAX_ROWS = 6;
@@ -2112,6 +2127,8 @@ class FrigateSurveillanceCard extends HTMLElement {
     const lang = this._lang || 'de';
     return LABELS[lang]?.[l] || String(l || '').replace(/_/g, ' ').replace(/^\w/, (m) => m.toUpperCase());
   }
+  /** Nur Administratoren dürfen das Raster in der Karte bearbeiten. */
+  _isAdmin() { return !!this._hass?.user?.is_admin; }
   cam(id) { return this._camMap.get(id); }
   camByFrigate(inst, name) { return this._frigateMap.get(`${inst}|${name}`); }
   $(sel) { return this.shadowRoot.querySelector(sel); }
@@ -2124,7 +2141,8 @@ class FrigateSurveillanceCard extends HTMLElement {
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2600);
   }
-  _storeKey() { return 'fsc:' + (this._config.storage_key || 'default'); }
+  _gridName() { return String(this._config.storage_key ?? '').trim() || 'default'; }
+  _storeKey() { return 'fsc:' + this._gridName(); }
   _store(patch) {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(this._storeKey()) || '{}'); } catch (e) { /* ignore */ }
@@ -2155,8 +2173,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._buildCameras();
     const st = this._store();
     this._alertsOpen = st.alerts ?? this._config.alerts_panel;
+    // Raster für alle Benutzer: zuletzt bekannter Stand als Zwischenspeicher, der aktuelle kommt per Abo aus HA
     this._grids = {};
-    for (const id of ['main', 'phone']) this._grids[id] = st.grids?.[id] ? this._fitSlots(st.grids[id]) : this._defaultGrid(id);
+    for (const id of ['main', 'phone']) this._grids[id] = st.shared?.[id] ? this._fitSlots(st.shared[id]) : this._defaultGrid(id);
     this._renderSkeleton();
     this._built = true;
     this._ro = new ResizeObserver(() => this._onResize());
@@ -2168,7 +2187,6 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._loadRecent();
     if (this.isConnected) { this._startTimers(); this._subscribe(); }
     requestAnimationFrame(() => this._fitHeight());
-    this._loadUserGrids();
   }
 
   _teardown(full) {
@@ -2227,7 +2245,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     <div class="spacer"></div>
     <div class="online"></div>
     <div class="clock"><span class="ct"></span><span class="cd"></span></div>
-    <button class="ib" data-action="edit" title="${esc(t('edit_grid'))}">${icon('edit')}</button>
+    ${this._isAdmin() ? `<button class="ib" data-action="edit" title="${esc(t('edit_grid'))}">${icon('edit')}</button>` : ''}
     <button class="ib" data-action="toggle-alerts" title="${esc(t('events'))}">${icon('bell')}</button>
     <button class="ib" data-action="fullscreen" title="${esc(t('fullscreen'))}">${icon('fs')}</button>
   </header>
@@ -2340,6 +2358,8 @@ class FrigateSurveillanceCard extends HTMLElement {
   async _subscribe() {
     if (this._unsubs) return;
     this._unsubs = [];
+    const unGrid = await this._subscribeGrids();
+    if (unGrid) { if (this._unsubs) this._unsubs.push(unGrid); else unGrid(); }
     for (const inst of this._instances || []) {
       try {
         const un = await this.api.subscribeEvents(inst, () => this._debouncedRecent());
@@ -2428,17 +2448,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     return this._max ? LAYOUTS['1'] : this._gridDefOf(this._grid);
   }
 
+  /** Start-Raster (und „Zurücksetzen“): alle Kameras in der eingestellten Reihenfolge. */
   _defaultGrid(id) {
     const all = this._cams.map((c) => c.id);
-    const cfg = id === 'phone' ? this._config.phone_grid : this._config.grid;
-    if (cfg && typeof cfg === 'object') {
-      const explicit = Array.isArray(cfg.cameras);
-      const cams = explicit ? cfg.cameras.map((x) => (typeof x === 'string' ? x : x?.entity) || null) : all.slice();
-      const layout = cfg.layout != null ? String(cfg.layout) : null;
-      if (layout && LAYOUTS[layout]) return this._fitSlots({ layout, slots: cams }, !explicit);
-      const a = autoLayout(cams.length || all.length);
-      return this._fitSlots({ layout: 'custom', cols: cfg.columns || cfg.cols || a.cols, rows: cfg.rows || a.rows, slots: cams }, !explicit);
-    }
     if (id === 'phone') return this._fitSlots({ layout: 'custom', cols: 1, rows: Math.max(1, all.length), slots: all });
     const a = autoLayout(all.length);
     return this._fitSlots({ layout: 'custom', cols: a.cols, rows: a.rows, slots: all });
@@ -2478,36 +2490,82 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._saveGrids();
   }
 
+  /*
+   * Das Raster gilt für alle Benutzer und Geräte (Handy hat ein eigenes). Es liegt im gemeinsamen
+   * Frontend-Speicher von Home Assistant: lesen dürfen alle, schreiben nur Administratoren.
+   */
+  _dataKey() { return 'frigate_surveillance_card_' + this._gridName(); }
+
   _saveGrids() {
+    if (!this._isAdmin()) return;
     clearTimeout(this._saveT);
+    // Solange gespeichert wird, ältere Rückmeldungen aus dem Abo ignorieren (sonst springt das Raster kurz zurück)
+    const seq = this._saveSeq = (this._saveSeq || 0) + 1;
+    const done = () => { if (seq === this._saveSeq) this._savePending = false; };
+    this._savePending = true;
     this._saveT = setTimeout(() => {
-      this._store({ grids: this._grids });
-      if (this._config.sync_grid !== false) {
-        Promise.resolve(this._hass.callWS({ type: 'frontend/set_user_data', key: this._userKey(), value: { grids: this._grids, v: 1 } })).catch(() => {});
-      }
+      const grids = JSON.parse(JSON.stringify(this._grids));
+      if (this._sharedOk === false) { this._store({ grids }); done(); return; }
+      this._store({ shared: grids });
+      Promise.resolve(this._hass.callWS({ type: 'frontend/set_system_data', key: this._dataKey(), value: { grids, v: 1 } }))
+        .catch(() => this._toast(this.t('save_failed')))
+        .finally(done);
     }, 400);
   }
-  _userKey() { return 'frigate_surveillance_card_' + (this._config.storage_key || 'default'); }
 
-  /** Raster-Einstellungen aus dem HA-Benutzerprofil laden (geräteübergreifend). */
-  async _loadUserGrids() {
-    if (this._config.sync_grid === false) return;
+  /** Abo auf das gemeinsame Raster – Änderungen eines Admins erscheinen sofort überall. */
+  async _subscribeGrids() {
+    const conn = this._hass?.connection;
     try {
-      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: this._userKey() });
-      const grids = r?.value?.grids;
-      if (!grids || !this._built) return;
-      let changed = false;
-      for (const id of ['main', 'phone']) {
-        if (!grids[id]) continue;
-        const g = this._fitSlots(grids[id]);
-        if (JSON.stringify(g) !== JSON.stringify(this._grids[id])) { this._grids[id] = g; changed = true; }
-      }
-      if (changed && !this._edit) {
-        this._store({ grids: this._grids });
-        this._renderGrid();
-        this._tlEnsureData();
-      }
-    } catch (e) { /* ältere HA-Version – lokal gespeichert reicht */ }
+      if (!conn?.subscribeMessage) throw new Error('no connection');
+      return await conn.subscribeMessage((ev) => this._onSharedGrids(ev?.value), { type: 'frontend/subscribe_system_data', key: this._dataKey() });
+    } catch (e) {
+      // Home Assistant zu alt für gemeinsame Daten: Raster bleibt pro Browser gespeichert
+      this._sharedOk = false;
+      const g = this._store().grids;
+      if (g) this._applyGrids(g);
+      return null;
+    }
+  }
+
+  _onSharedGrids(value) {
+    this._sharedOk = true;
+    if (!this._built || this._edit || this._savePending) return;
+    const grids = value?.grids;
+    if (grids) {
+      this._store({ shared: grids });
+      this._applyGrids(grids);
+      return;
+    }
+    this._store({ shared: null });
+    if (this._isAdmin() && !this._migrated) { this._migrated = true; this._migrateGrids(); return; }
+    this._applyGrids({});
+  }
+
+  /** Noch kein gemeinsames Raster: das bisherige eigene Raster eines Admins übernehmen. */
+  async _migrateGrids() {
+    let grids = null;
+    try {
+      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: this._dataKey() });
+      grids = r?.value?.grids || null;
+    } catch (e) { /* ignore */ }
+    grids = grids || this._store().grids || null;
+    this._applyGrids(grids || {});
+    if (grids) this._saveGrids();
+  }
+
+  _applyGrids(grids) {
+    if (!this._built) return;
+    let changed = false;
+    for (const id of ['main', 'phone']) {
+      const g = grids[id] ? this._fitSlots(grids[id]) : this._defaultGrid(id);
+      if (JSON.stringify(g) !== JSON.stringify(this._grids[id])) { this._grids[id] = g; changed = true; }
+    }
+    if (!changed) return;
+    this._sel = clamp(this._sel, 0, this._grid.slots.length - 1);
+    this._renderGrid();
+    this._renderEditBar();
+    this._tlEnsureData();
   }
 
   /* ---------- Raster darstellen ---------- */
@@ -2561,7 +2619,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         tile.classList.add('empty');
         tile.removeAttribute('data-cam');
         tile.draggable = false;
-        media.innerHTML = `<div class="hint">${icon('video')}<span>${esc(this.t(editing ? 'pick_camera' : 'empty_tile'))}</span></div>`;
+        media.innerHTML = `<div class="hint">${icon('video')}<span>${esc(this.t(editing ? 'pick_camera' : this._isAdmin() ? 'empty_tile' : 'empty_tile_ro'))}</span></div>`;
         tile.querySelector('.t-name').textContent = '';
         tile.querySelector('.t-badges').innerHTML = '';
         tile.querySelector('.t-acts').innerHTML = '';
@@ -2569,7 +2627,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         used.add(camId);
         tile.classList.remove('empty');
         tile.dataset.cam = camId;
-        tile.draggable = !isTouch();
+        tile.draggable = this._isAdmin() && !isTouch();
         const el = rec ? this._recTile(camId).el : this._liveEl(camId, liveMode);
         if (el.parentElement !== media || media.children.length !== 1) media.replaceChildren(el);
         tile.querySelector('.t-name').textContent = this.cam(camId).name;
@@ -2697,6 +2755,7 @@ class FrigateSurveillanceCard extends HTMLElement {
   }
 
   _a_edit() {
+    if (!this._isAdmin()) return;
     this._edit = !this._edit;
     if (this._edit && this._max) this._max = null;
     this._renderEditBar();
@@ -2793,13 +2852,13 @@ class FrigateSurveillanceCard extends HTMLElement {
     const r = this._root;
     r.addEventListener('dragstart', (e) => {
       const tile = e.target.closest?.('.tile[data-cam]');
-      if (!tile || this._max || e.target.closest?.('select')) { if (tile) e.preventDefault(); return; }
+      if (!tile || this._max || !this._isAdmin() || e.target.closest?.('select')) { if (tile) e.preventDefault(); return; }
       e.dataTransfer.setData('text/plain', tile.dataset.cam);
       e.dataTransfer.effectAllowed = 'move';
     });
     r.addEventListener('dragover', (e) => {
       const tile = e.target.closest?.('.tile');
-      if (!tile || this._max) return;
+      if (!tile || this._max || !this._isAdmin()) return;
       e.preventDefault();
       this.$$('.tile.dragover').forEach((x) => x !== tile && x.classList.remove('dragover'));
       tile.classList.add('dragover');
@@ -2808,7 +2867,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     r.addEventListener('drop', (e) => {
       const tile = e.target.closest?.('.tile');
       this.$$('.tile.dragover').forEach((x) => x.classList.remove('dragover'));
-      if (!tile || this._max) return;
+      if (!tile || this._max || !this._isAdmin()) return;
       e.preventDefault();
       const camId = e.dataTransfer.getData('text/plain');
       if (!this.cam(camId)) return;
@@ -3878,9 +3937,10 @@ const EventsMixin = {
       markE: ev.end_time || e,
       muted: true,
       docked: true,
+      // HLS zuerst: spulbar wie in der Zeitleiste. MP4 nur als Ersatz (dort wird beim Spulen neu geladen).
       sourcesFor: (from) => [
-        { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, from, e) },
         { kind: 'hls', path: this.api.pVodRange(ev._inst, ev.camera, from, e) },
+        { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, from, e) },
       ],
     });
     this._evPlayer = p;
@@ -4025,7 +4085,7 @@ const EDITOR_TAG = 'frigate-surveillance-card-editor';
 
 const EDITOR_STR = {
   de: {
-    info_grid: 'Welche Kamera in welcher Kachel erscheint und das Layout stellst du direkt in der Karte über das Stift-Symbol ein.',
+    info_grid: 'Welche Kamera in welcher Kachel erscheint und das Layout stellen Administratoren direkt in der Karte über das Stift-Symbol ein. Das Raster gilt für alle Benutzer.',
     no_form: 'Der Editor konnte nicht geladen werden. Bitte die Seite neu laden.',
     title: 'Titel',
     title_h: 'Leer lassen für „Überwachung“.',
@@ -4040,6 +4100,8 @@ const EDITOR_STR = {
     lp_default: 'Wie oben eingestellt',
     grid_live: 'Live-Video im Raster',
     grid_live_h: 'Aus = Raster zeigt Standbilder, Live nur bei maximierter Kamera.',
+    max_live_streams: 'Höchstzahl Live-Videos im Raster',
+    max_live_streams_h: 'Sind mehr Kameras im Raster, zeigen alle Kacheln Standbilder – das schont schwächere Geräte. Eine vergrößerte Kamera ist immer live.',
     snapshot_interval: 'Standbild-Intervall',
     fit: 'Bildausschnitt',
     fit_contain: 'Ganzes Bild (mit Rändern)',
@@ -4070,11 +4132,8 @@ const EDITOR_STR = {
     height_h: 'Leer lassen = füllt den Tab. Sonst z. B. 900px oder 100vh.',
     sec_advanced: 'Erweitert',
     exclude: 'Kameras ausblenden',
-    sync_grid: 'Raster auf allen Geräten gleich (im HA-Profil speichern)',
-    storage_key: 'Speicher-Name',
-    storage_key_h: 'Nur nötig, wenn die Karte auf mehreren Dashboards unterschiedliche Raster haben soll.',
-    instance_id: 'Frigate-Instanz',
-    instance_id_h: 'Nur bei mehreren Frigate-Servern. Wird sonst automatisch erkannt.',
+    storage_key: 'Raster-Name (nur für mehrere Dashboards)',
+    storage_key_h: 'Alle Karten mit demselben Namen zeigen dasselbe Raster. Nutzt du die Karte auf mehreren Dashboards und willst dort verschiedene Raster (z. B. „Außen“ und „Innen“), gib jeder Karte einen eigenen Namen. Leer lassen, wenn du die Karte nur einmal nutzt.',
     hls_js_url: 'Adresse von hls.js',
     hls_js_url_h: 'Für die Wiedergabe in Chrome/Edge/Firefox. Z. B. /local/hls.min.js für eine lokale Kopie.',
     cc_entity: 'Kamera',
@@ -4085,19 +4144,13 @@ const EDITOR_STR = {
     show_name: 'Kameraname anzeigen',
     show_status: 'Status anzeigen (REC, Bewegung, erkannte Objekte)',
     show_controls: 'Bedienknöpfe anzeigen',
-    show_controls_h: 'PTZ, Rückblick, Ton, Standbild und Vollbild.',
-    tap_action: 'Beim Antippen des Bildes',
-    ta_fullscreen: 'Vollbild',
-    ta_more_info: 'Details von Home Assistant öffnen',
-    ta_none: 'Nichts',
-    cc_show_events: 'Letzte Ereignisse unter dem Bild',
-    cc_show_events_h: 'Antippen spielt den Clip direkt in der Karte ab.',
+    show_controls_h: 'PTZ, Ton, Standbild und Vollbild. Antippen des Live-Bildes öffnet die Details von Home Assistant.',
+    cc_show_events: 'Letzte Ereignisse unter dem Bild anzeigen',
+    cc_show_events_h: 'Antippen eines Ereignisses spielt den Clip direkt in der Karte ab, „Live“ kehrt zum Live-Bild zurück.',
     cc_events_count: 'Anzahl Ereignisse',
-    replay_seconds: 'Rückblick-Dauer',
-    replay_seconds_h: 'Der Rückblick-Knopf spielt die letzten Sekunden ab. 0 = Knopf ausblenden.',
   },
   en: {
-    info_grid: 'Which camera appears in which tile, and the layout, are set directly in the card via the pencil icon.',
+    info_grid: 'Which camera appears in which tile, and the layout, are set by administrators directly in the card via the pencil icon. The grid applies to all users.',
     no_form: 'The editor could not be loaded. Please reload the page.',
     title: 'Title',
     title_h: 'Leave empty for “Surveillance”.',
@@ -4112,6 +4165,8 @@ const EDITOR_STR = {
     lp_default: 'As set above',
     grid_live: 'Live video in the grid',
     grid_live_h: 'Off = grid shows still images, live only for the maximized camera.',
+    max_live_streams: 'Maximum live videos in the grid',
+    max_live_streams_h: 'With more cameras in the grid, all tiles show still images – easier on weaker devices. A maximized camera is always live.',
     snapshot_interval: 'Still image interval',
     fit: 'Image fit',
     fit_contain: 'Whole image (letterboxed)',
@@ -4142,11 +4197,8 @@ const EDITOR_STR = {
     height_h: 'Leave empty = fills the tab. Otherwise e.g. 900px or 100vh.',
     sec_advanced: 'Advanced',
     exclude: 'Hide cameras',
-    sync_grid: 'Same grid on all devices (store in HA profile)',
-    storage_key: 'Storage name',
-    storage_key_h: 'Only needed if the card should have different grids on several dashboards.',
-    instance_id: 'Frigate instance',
-    instance_id_h: 'Only with several Frigate servers. Detected automatically otherwise.',
+    storage_key: 'Grid name (only for several dashboards)',
+    storage_key_h: 'All cards with the same name show the same grid. To use the card on several dashboards with different grids (e.g. “Outdoor” and “Indoor”), give each card its own name. Leave empty if you use the card only once.',
     hls_js_url: 'hls.js address',
     hls_js_url_h: 'For playback in Chrome/Edge/Firefox. E.g. /local/hls.min.js for a local copy.',
     cc_entity: 'Camera',
@@ -4157,21 +4209,17 @@ const EDITOR_STR = {
     show_name: 'Show camera name',
     show_status: 'Show status (REC, motion, detected objects)',
     show_controls: 'Show buttons',
-    show_controls_h: 'PTZ, replay, sound, still image and fullscreen.',
-    tap_action: 'When tapping the image',
-    ta_fullscreen: 'Fullscreen',
-    ta_more_info: 'Open Home Assistant details',
-    ta_none: 'Nothing',
-    cc_show_events: 'Recent events below the image',
-    cc_show_events_h: 'Tapping plays the clip right inside the card.',
+    show_controls_h: 'PTZ, sound, still image and fullscreen. Tapping the live image opens the Home Assistant details.',
+    cc_show_events: 'Show recent events below the image',
+    cc_show_events_h: 'Tapping an event plays the clip right in the card, “Live” returns to the live image.',
     cc_events_count: 'Number of events',
-    replay_seconds: 'Replay length',
-    replay_seconds_h: 'The replay button plays the last seconds. 0 = hide the button.',
   },
 };
 
-const EDITOR_SIMPLE_KEYS = ['live_provider', 'grid_live', 'snapshot_interval', 'fit', 'alerts_panel', 'events_limit', 'gallery_image',
-  'clip_pre', 'clip_post', 'timeline_hours', 'theme', 'height', 'sync_grid', 'storage_key', 'instance_id', 'hls_js_url'];
+const EDITOR_SIMPLE_KEYS = ['live_provider', 'grid_live', 'max_live_streams', 'snapshot_interval', 'fit', 'alerts_panel', 'events_limit', 'gallery_image',
+  'clip_pre', 'clip_post', 'timeline_hours', 'theme', 'height', 'storage_key', 'hls_js_url'];
+/** Früher im Editor, heute ohne Wirkung – wird beim Speichern entfernt. */
+const EDITOR_OBSOLETE_KEYS = ['sync_grid', 'grid', 'phone_grid', 'instance_id'];
 const EDITOR_LABELS = ['person', 'car', 'truck', 'motorcycle', 'bicycle', 'bus', 'dog', 'cat', 'bird', 'horse', 'package', 'face', 'license_plate'];
 
 /* Lädt bei Bedarf das Formular-Element von Home Assistant (<ha-form>). */
@@ -4321,6 +4369,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
         type: 'expandable', name: 'sec_live', title: t('sec_live'), flatten: true, schema: [
           { name: 'live_provider', selector: { select: { mode: 'dropdown', options: lpOptions } } },
           { name: 'grid_live', selector: { boolean: {} } },
+          { name: 'max_live_streams', selector: { number: { min: 1, max: 36, step: 1, mode: 'box' } } },
           { name: 'snapshot_interval', selector: { number: { min: 1, max: 60, step: 1, mode: 'box', unit_of_measurement: 's' } } },
           { name: 'fit', selector: { select: { mode: 'dropdown', options: [{ value: 'contain', label: t('fit_contain') }, { value: 'cover', label: t('fit_cover') }] } } },
         ],
@@ -4347,9 +4396,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
       {
         type: 'expandable', name: 'sec_advanced', title: t('sec_advanced'), flatten: true, schema: [
           { name: 'exclude', selector: { entity: { multiple: true, filter: camFilter } } },
-          { name: 'sync_grid', selector: { boolean: {} } },
           { name: 'storage_key', selector: { text: {} } },
-          { name: 'instance_id', selector: { text: {} } },
           { name: 'hls_js_url', selector: { text: {} } },
         ],
       },
@@ -4361,7 +4408,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
     const d = {};
     for (const k of EDITOR_SIMPLE_KEYS) d[k] = c[k] ?? DEFAULTS[k];
     d.height = c.height && c.height !== 'auto' ? String(c.height) : '';
-    for (const k of ['storage_key', 'instance_id']) d[k] = c[k] || '';
+    d.storage_key = c.storage_key || '';
     d.title = c.title || '';
     d.language = c.language || 'auto';
     d.cameras = Array.isArray(c.cameras) ? c.cameras.map((x) => (typeof x === 'string' ? x : x.entity)).filter(Boolean) : [];
@@ -4378,6 +4425,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
 
   _toConfig(v) {
     const c = { ...this._config };
+    for (const k of EDITOR_OBSOLETE_KEYS) delete c[k];
     for (const k of EDITOR_SIMPLE_KEYS) {
       const val = v[k];
       if (val === undefined || val === null || val === '' || val === DEFAULTS[k]) delete c[k];
@@ -4389,6 +4437,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
     if (Array.isArray(v.exclude) && v.exclude.length) c.exclude = v.exclude.slice(); else delete c.exclude;
     if (Array.isArray(v.event_labels) && v.event_labels.length) c.event_labels = v.event_labels.slice(); else delete c.event_labels;
     const opts = {};
+    const prev = this._config.camera_options && typeof this._config.camera_options === 'object' ? this._config.camera_options : {};
     (this._camKeys || []).forEach((id, i) => {
       const o = v[`co_${i}`] || {};
       const out = {};
@@ -4398,7 +4447,6 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
       if (Object.keys(out).length) opts[id] = out;
     });
     // Optionen von Kameras behalten, die gerade nicht in der Liste stehen
-    const prev = this._config.camera_options && typeof this._config.camera_options === 'object' ? this._config.camera_options : {};
     for (const [id, o] of Object.entries(prev)) if (!(this._camKeys || []).includes(id)) opts[id] = o;
     if (Object.keys(opts).length) c.camera_options = opts; else delete c.camera_options;
     return c;
@@ -4409,7 +4457,7 @@ if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, FrigateSu
 /* ---------- Editor der kleinen Kamera-Karte ---------- */
 const CAM_EDITOR_TAG = 'frigate-surveillance-camera-card-editor';
 const CAM_EDITOR_KEYS = ['show_name', 'show_status', 'show_controls', 'live_provider', 'snapshot_interval', 'fit', 'aspect_ratio',
-  'tap_action', 'show_events', 'events_count', 'replay_seconds'];
+  'show_events', 'events_count', 'hls_js_url'];
 
 class FrigateSurveillanceCameraCardEditor extends FscBaseEditor {
   _labelKey(name) {
@@ -4428,29 +4476,32 @@ class FrigateSurveillanceCameraCardEditor extends FscBaseEditor {
           ] } } },
           { name: 'go2rtc_stream', selector: { text: {} } },
           { name: 'snapshot_interval', selector: { number: { min: 1, max: 60, step: 1, mode: 'box', unit_of_measurement: 's' } } },
-          { name: 'fit', selector: { select: { mode: 'dropdown', options: [{ value: 'contain', label: t('fit_contain') }, { value: 'cover', label: t('fit_cover') }] } } },
         ],
       },
       {
         type: 'expandable', name: 'sec_view', title: t('sec_view'), flatten: true, schema: [
           { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: ['16:9', '4:3', '1:1', '21:9', '9:16'].map((v) => ({ value: v, label: v })) } } },
+          { name: 'fit', selector: { select: { mode: 'dropdown', options: [{ value: 'contain', label: t('fit_contain') }, { value: 'cover', label: t('fit_cover') }] } } },
           { name: 'show_name', selector: { boolean: {} } },
           { name: 'show_status', selector: { boolean: {} } },
           { name: 'show_controls', selector: { boolean: {} } },
-          { name: 'tap_action', selector: { select: { mode: 'dropdown', options: [
-            { value: 'fullscreen', label: t('ta_fullscreen') }, { value: 'more-info', label: t('ta_more_info') }, { value: 'none', label: t('ta_none') },
-          ] } } },
         ],
       },
       {
         type: 'expandable', name: 'sec_events', title: t('sec_events'), flatten: true, schema: [
           { name: 'show_events', selector: { boolean: {} } },
-          { name: 'events_count', selector: { number: { min: 1, max: 30, step: 1, mode: 'box' } } },
-          { name: 'replay_seconds', selector: { number: { min: 0, max: 300, step: 5, mode: 'box', unit_of_measurement: 's' } } },
+          ...(this._config.show_events ? [{ name: 'events_count', selector: { number: { min: 1, max: 30, step: 1, mode: 'box' } } }] : []),
+        ],
+      },
+      {
+        type: 'expandable', name: 'sec_advanced', title: t('sec_advanced'), flatten: true, schema: [
+          { name: 'hls_js_url', selector: { text: {} } },
         ],
       },
     ];
   }
+
+  _schemaKey() { return this._config?.show_events ? 'ev' : ''; }
 
   _data() {
     const c = this._config;
@@ -4470,14 +4521,16 @@ class FrigateSurveillanceCameraCardEditor extends FscBaseEditor {
       else c[k] = val;
     }
     for (const k of ['entity', 'name', 'go2rtc_stream']) { if (v[k]) c[k] = v[k]; else delete c[k]; }
+    for (const k of CAM_OBSOLETE_KEYS) delete c[k];
     return c;
   }
 }
 if (!customElements.get(CAM_EDITOR_TAG)) customElements.define(CAM_EDITOR_TAG, FrigateSurveillanceCameraCardEditor);
 
 /* ------------------------------------------------------------------ */
-/*  Kleine Kamera-Karte: eine Kamera, live, mit Status, Rückblick      */
-/*  und optionalen letzten Ereignissen                                  */
+/*  Kleine Kamera-Karte: eine Kamera live, mit Status, Bedienung und   */
+/*  optional den letzten Ereignissen (Clip direkt in der Karte).       */
+/*  Antippen des Live-Bildes öffnet die Details von Home Assistant.    */
 /* ------------------------------------------------------------------ */
 const CAM_TAG = 'frigate-surveillance-camera-card';
 
@@ -4492,13 +4545,12 @@ const CAM_DEFAULTS = {
   snapshot_interval: 3,
   fit: 'contain',
   aspect_ratio: '16:9',
-  tap_action: 'fullscreen',
   show_events: false,
   events_count: 6,
-  replay_seconds: 30,
   hls_js_url: DEFAULTS.hls_js_url,
-  instance_id: null,
 };
+/* Optionen früherer Versionen, die es nicht mehr gibt */
+const CAM_OBSOLETE_KEYS = ['tap_action', 'replay_seconds', 'instance_id'];
 
 const CAM_STYLES = `
 :host { display: block; --fsc-accent: var(--primary-color, #2b8cff); --fsc-rec: #ff4d4f; --fsc-motion: #ffa940; }
@@ -4515,7 +4567,6 @@ ha-card {
 .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
 .stage { position: relative; width: 100%; background: #000; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .media { position: absolute; inset: 0; }
-.media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fsc-fit, contain); background: #000; }
 .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: #aaa; font-size: 14px; }
 .t-top {
   position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px 16px;
@@ -4532,24 +4583,35 @@ ha-card {
 @keyframes blink { 50% { opacity: .25; } }
 .stage.motion::after { content: ""; position: absolute; inset: 0; border: 2px solid rgba(255,169,64,.75); pointer-events: none; z-index: 4; }
 .c-acts { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; z-index: 3; opacity: 0; transition: opacity .15s; }
-.stage:hover .c-acts, .stage.show .c-acts { opacity: 1; }
+.stage:hover .c-acts { opacity: 1; }
 @media (hover: none) { .c-acts { opacity: 1; } }
+.media > .clip { position: absolute; inset: 0; z-index: 1; }
 .ib { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; cursor: pointer;
   background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(4px); }
 .ib:hover { background: rgba(0,0,0,.8); }
 .ib.on { background: var(--fsc-accent); }
 .ib .i { width: 18px; height: 18px; }
-.stage.rec .c-acts { bottom: auto; top: 40px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Ereignis-Clip in der Karte */
+.stage.rec .c-acts { bottom: auto; top: 42px; }
+.stage.rec .t-top { display: none; }
 .pbbar { position: absolute; left: 8px; top: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 8px; color: #fff; font-size: 12.5px; pointer-events: none; }
 .pbbar .pbt { background: rgba(0,0,0,.65); padding: 4px 10px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .pbbar .live { pointer-events: auto; margin-left: auto; border: 0; cursor: pointer; background: var(--fsc-rec); color: #fff; font-weight: 700; font-size: 12px;
   padding: 5px 12px; border-radius: 14px; display: inline-flex; align-items: center; gap: 5px; flex: none; }
 .pbbar .live .i { width: 15px; height: 15px; }
-.stage.rec .t-top { display: none; }
-.spin { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2);
-  border-top-color: #fff; animation: spin .8s linear infinite; display: none; z-index: 2; }
-.stage.loading .spin { display: block; }
-@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Letzte Ereignisse */
+.evs { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
+.evs .none { color: var(--secondary-text-color, #888); font-size: 13px; padding: 6px 4px; }
+.evt { flex: none; width: 118px; cursor: pointer; border-radius: 8px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; border: 2px solid transparent; }
+.evt:hover, .evt.on { border-color: var(--fsc-accent); }
+.evt img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
+.evt img.ld { opacity: 1; }
+.evt .chip { position: absolute; left: 4px; bottom: 4px; height: 17px; font-size: 10px; padding: 0 5px; }
+.evt .tm { position: absolute; right: 4px; top: 4px; font-size: 10.5px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 1px 5px; border-radius: 5px; }
+.evt .lb { position: absolute; left: 4px; top: 4px; background: var(--fsc-rec); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
 
 /* Live-Element (gemeinsam mit der Überwachungs-Karte) */
 fsc-live-view { position: absolute; inset: 0; display: block; background: #000; overflow: hidden; }
@@ -4566,18 +4628,6 @@ fsc-live-view.has-msg .lv-msg { display: grid; align-content: center; gap: 6px; 
 .lv-spin { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2);
   border-top-color: #fff; animation: spin .8s linear infinite; display: none; z-index: 2; }
 fsc-live-view.loading .lv-spin { display: block; }
-
-/* Letzte Ereignisse */
-.evs { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
-.evs .none { color: var(--secondary-text-color, #888); font-size: 13px; padding: 6px 4px; }
-.evt { flex: none; width: 118px; cursor: pointer; border-radius: 8px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; border: 2px solid transparent; }
-.evt:hover { border-color: var(--fsc-accent); }
-.evt.on { border-color: var(--fsc-accent); }
-.evt img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
-.evt img.ld { opacity: 1; }
-.evt .chip { position: absolute; left: 4px; bottom: 4px; height: 17px; font-size: 10px; padding: 0 5px; }
-.evt .tm { position: absolute; right: 4px; top: 4px; font-size: 10.5px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 1px 5px; border-radius: 5px; }
-.evt .lb { position: absolute; left: 4px; top: 4px; background: var(--fsc-rec); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
 
 /* PTZ */
 .ptz { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: none; flex-direction: column; gap: 4px; padding: 6px;
@@ -4666,7 +4716,6 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
           <div class="pbbar" hidden></div>
           <div class="c-acts"></div>
           <div class="ptz"></div>
-          <div class="spin"></div>
         </div>
         <div class="evs" hidden></div>
       </ha-card>`;
@@ -4704,6 +4753,8 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
     this._cam = null;
     this._built = false;
     this._sig = null;
+    this._ptzOpen = false;
+    this._events = [];
     this.shadowRoot.innerHTML = '';
   }
 
@@ -4715,7 +4766,7 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
 
   _update(force) {
     if (!this._cam) return;
-    this._lv && (this._lv.hass = this._hass);
+    if (this._lv) this._lv.hass = this._hass;
     const s = cameraStatus(this._hass, this._cam);
     const sig = JSON.stringify(s);
     if (!force && sig === this._sig) return;
@@ -4728,6 +4779,7 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
       s.motion ? `<span class="mob" title="${esc(this.t('motion'))}">${icon('motion')}</span>` : '',
       s.rec ? '<span class="recb">REC</span>' : '',
     ].join('') : '';
+    // Neues Objekt erkannt → Ereignisliste kurz danach auffrischen
     if (!force && this._objCount > prevObjs && this._config.show_events) {
       clearTimeout(this._evT);
       this._evT = setTimeout(() => this._loadEvents(), 2500);
@@ -4740,10 +4792,8 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
     if (!this._config.show_controls) { box.innerHTML = ''; return; }
     const t = this.t.bind(this);
     const fs = !!document.fullscreenElement || this.$('ha-card')?.classList.contains('pfs');
-    const live = this._mode === 'live';
     box.innerHTML = `
-      ${this._cam.ptz && live ? `<button class="ib ${this._ptzOpen ? 'on' : ''}" data-action="ptz" title="${esc(t('ptz'))}">${icon('ptz')}</button>` : ''}
-      ${live && this._config.replay_seconds > 0 ? `<button class="ib" data-action="replay" title="${esc(t('replay_n', { n: this._config.replay_seconds }))}">${icon('back10').replace('>10<', `>${Math.min(99, this._config.replay_seconds)}<`)}</button>` : ''}
+      ${this._cam.ptz && this._mode === 'live' ? `<button class="ib ${this._ptzOpen ? 'on' : ''}" data-action="ptz" title="${esc(t('ptz'))}">${icon('ptz')}</button>` : ''}
       <button class="ib" data-action="mute" title="${esc(this._muted ? t('unmute') : t('mute'))}">${icon(this._muted ? 'volOff' : 'volOn')}</button>
       <button class="ib" data-action="snap" title="${esc(t('save_frame'))}">${icon('shot')}</button>
       <button class="ib" data-action="fs" title="${esc(fs ? t('exit_fullscreen') : t('fullscreen'))}">${icon(fs ? 'fsExit' : 'fs')}</button>`;
@@ -4790,20 +4840,16 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
       e.stopPropagation();
       const a = el.dataset.action;
       if (a === 'ptz') { this._ptzOpen = !this._ptzOpen; this._renderPtz(); this._renderActions(); }
-      else if (a === 'replay') this._replay();
-      else if (a === 'live') this._stopRec();
       else if (a === 'mute') this._toggleMute();
       else if (a === 'snap') this._snapshot();
       else if (a === 'fs') this._toggleFullscreen();
+      else if (a === 'live') this._stopRec();
       else if (a === 'ev') this._playEvent(el.dataset.id);
       return;
     }
-    if (e.target.closest('.ptz, .cp-host')) return;
-    if (!e.target.closest('.stage') || !this._cam) return;
-    const ta = this._config.tap_action;
-    if (ta === 'fullscreen') this._toggleFullscreen();
-    else if (ta === 'more-info') this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._cam.id }, bubbles: true, composed: true }));
-    else this.$('.stage').classList.toggle('show');
+    if (e.target.closest('.ptz, .cp-host') || !e.target.closest('.stage') || !this._cam || this._mode !== 'live') return;
+    // Antippen des Live-Bildes öffnet die Details von Home Assistant
+    this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._cam.id }, bubbles: true, composed: true }));
   }
 
   _toggleMute() {
@@ -4822,7 +4868,6 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
   }
 
   _snapshot() {
-    const cam = this._cam;
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const dl = (url, name) => {
       const a = document.createElement('a');
@@ -4834,29 +4879,14 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
       const c = document.createElement('canvas');
       c.width = v.videoWidth; c.height = v.videoHeight;
       c.getContext('2d').drawImage(v, 0, 0);
-      c.toBlob((b) => { if (!b) return; const u = URL.createObjectURL(b); dl(u, `${cam.frigate}_${stamp}.png`); setTimeout(() => URL.revokeObjectURL(u), 5000); }, 'image/png');
+      c.toBlob((b) => { if (!b) return; const u = URL.createObjectURL(b); dl(u, `${this._cam.frigate}_${stamp}.png`); setTimeout(() => URL.revokeObjectURL(u), 5000); }, 'image/png');
       return;
     }
     const url = this._lv?.snapshotUrl();
-    if (url) dl(url, `${cam.frigate}_${stamp}.jpg`);
+    if (url) dl(url, `${this._cam.frigate}_${stamp}.jpg`);
   }
 
-  /* ---------- Rückblick & Ereignis-Clips direkt in der Karte ---------- */
-  _replay() {
-    const cam = this._cam;
-    const n = nowS();
-    const start = Math.floor(n - this._config.replay_seconds);
-    const end = Math.floor(n);
-    this._playClip({
-      start, end, endsToLive: true,
-      title: `${this.t('replay')} · ${this._fmt.hms(start)}`,
-      sourcesFor: (from) => [
-        { kind: 'hls', path: this.api.pVodRange(cam.instance, cam.frigate, from, end) },
-        { kind: 'mp4', path: this.api.pClipMp4(cam.instance, cam.frigate, from, end) },
-      ],
-    });
-  }
-
+  /* ---------- Ereignis-Clip direkt in der Karte ---------- */
   _playEvent(id) {
     const ev = this._events.find((x) => x.id === id);
     if (!ev) return;
@@ -4864,18 +4894,6 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
     const s = ev.start_time - 3;
     const e = Math.min((ev.end_time || nowS()) + 3, nowS());
     const sub = evSubLabel(ev);
-    this._playClip({
-      start: s, end: e, markS: ev.start_time, markE: ev.end_time || e, evId: id,
-      title: `${this.label(ev.label)}${sub ? ' · ' + sub : ''} · ${this._fmt.dm(ev.start_time)} ${this._fmt.hm(ev.start_time)}`,
-      sourcesFor: (from) => [
-        { kind: 'mp4', path: this.api.pClipMp4(cam.instance, cam.frigate, from, e) },
-        { kind: 'hls', path: this.api.pVodRange(cam.instance, cam.frigate, from, e) },
-      ],
-    });
-  }
-
-  /** Spielt einen Aufnahme-Ausschnitt mit eigener Abspielleiste direkt in der Karte ab. */
-  async _playClip(o) {
     this._stopRec(true);
     this._mode = 'rec';
     this._ptzOpen = false;
@@ -4889,36 +4907,40 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
     host.className = 'clip';
     this.$('.media').appendChild(host);
     const player = new ClipPlayer(host, this, {
-      start: o.start, end: o.end, markS: o.markS, markE: o.markE, muted: this._muted, sourcesFor: o.sourcesFor,
-      onEnded: () => { if (o.endsToLive && this._rec === player) this._stopRec(); },
+      start: s, end: e, markS: ev.start_time, markE: ev.end_time || e, muted: this._muted,
+      // HLS zuerst (spulbar), MP4 als Ersatz
+      sourcesFor: (from) => [
+        { kind: 'hls', path: this.api.pVodRange(cam.instance, cam.frigate, from, e) },
+        { kind: 'mp4', path: this.api.pClipMp4(cam.instance, cam.frigate, from, e) },
+      ],
     });
     this._rec = player;
     this._recHost = host;
     this._recVideo = player.video;
+    const title = `${this.label(ev.label)}${sub ? ' · ' + sub : ''} · ${this._fmt.dm(ev.start_time)} ${this._fmt.hm(ev.start_time)}`;
     const bar = this.$('.pbbar');
-    bar.innerHTML = `<span class="pbt">▶ ${esc(o.title)}</span><button class="live" data-action="live">${icon('live')}${esc(this.t('go_live'))}</button>`;
+    bar.innerHTML = `<span class="pbt">▶ ${esc(title)}</span><button class="live" data-action="live">${icon('live')}${esc(this.t('go_live'))}</button>`;
     bar.hidden = false;
-    for (const el of this.shadowRoot.querySelectorAll('.evt')) el.classList.toggle('on', el.dataset.id === o.evId);
+    for (const el of this.shadowRoot.querySelectorAll('.evt')) el.classList.toggle('on', el.dataset.id === id);
     this._renderActions();
-    try {
-      await player.load(o.start);
-    } catch (e) {
+    player.load(s).catch(() => {
       if (this._rec !== player) return;
       host.classList.remove('cp-loading');
       bar.querySelector('.pbt').textContent = this.t('playback_error');
-    }
+    });
   }
 
+  /** Clip beenden; ohne keepUi zurück zum Live-Bild. */
   _stopRec(keepUi) {
     if (this._rec) { this._rec.destroy(); this._rec = null; }
     this._recHost?.remove();
     this._recHost = null;
     this._recVideo = null;
-    if (keepUi) return;
+    if (keepUi || this._mode === 'live') return;
     this._mode = 'live';
     const stage = this.$('.stage');
     if (!stage) return;
-    stage.classList.remove('rec', 'loading');
+    stage.classList.remove('rec');
     this.$('.pbbar').hidden = true;
     if (this._lv) { this._lv.style.visibility = ''; this._lv.setActive(true); }
     for (const el of this.shadowRoot.querySelectorAll('.evt.on')) el.classList.remove('on');
@@ -4938,20 +4960,22 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
       this._events = evs;
       this._renderEvents();
     } catch (e) {
-      this.$('.evs').innerHTML = `<div class="none">${esc(this.t('error_frigate'))}</div>`;
+      if (cam === this._cam) this.$('.evs').innerHTML = `<div class="none">${esc(this.t('error_frigate'))}</div>`;
     }
   }
 
   _renderEvents() {
     const box = this.$('.evs');
+    if (!box) return;
     if (!this._events.length) { box.innerHTML = `<div class="none">${esc(this.t('no_events'))}</div>`; return; }
     const today = dayStart(nowS());
+    const playing = box.querySelector('.evt.on')?.dataset.id;
     box.innerHTML = this._events.map((ev) => {
       const path = this.api.pThumb(ev._inst, ev.id);
       const ready = this.api.signedNow(path);
       const img = ready ? `<img class="ld" alt="" src="${esc(ready)}">` : `<img alt="" data-sign="${esc(path)}">`;
       const time = dayStart(ev.start_time) === today ? this._fmt.hm(ev.start_time) : `${this._fmt.dm(ev.start_time)} ${this._fmt.hm(ev.start_time)}`;
-      return `<div class="evt" data-action="ev" data-id="${esc(ev.id)}" title="${esc(this.label(ev.label))} · ${esc(this._fmt.hms(ev.start_time))}">
+      return `<div class="evt ${ev.id === playing ? 'on' : ''}" data-action="ev" data-id="${esc(ev.id)}" title="${esc(this.label(ev.label))} · ${esc(this._fmt.hms(ev.start_time))}">
         ${img}${ev.end_time ? '' : `<span class="lb">${esc(this.t('live_now'))}</span>`}
         <span class="tm">${esc(time)}</span>
         <span class="chip" style="--c:${labelColor(ev.label)}">${esc(this.label(ev.label))}</span>
@@ -4989,7 +5013,7 @@ if (!window.customCards.some((c) => c.type === CAM_TAG)) {
   window.customCards.push({
     type: CAM_TAG,
     name: 'Frigate Kamera',
-    description: 'Eine Frigate-Kamera live – mit Status, Rückblick, letzten Ereignissen, PTZ und Vollbild.',
+    description: 'Eine Frigate-Kamera live – mit Status (REC, Bewegung, Objekte), PTZ, Vollbild und auf Wunsch den letzten Ereignissen.',
     preview: true,
     documentationURL: DOC_URL,
   });

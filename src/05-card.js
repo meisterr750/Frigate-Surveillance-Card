@@ -4,11 +4,8 @@
 /* ------------------------------------------------------------------ */
 const DEFAULTS = {
   title: null,
-  instance_id: null,
   cameras: null,
   exclude: [],
-  grid: null,
-  phone_grid: null,
   live_provider: 'auto',
   grid_live: true,
   max_live_streams: 16,
@@ -26,7 +23,6 @@ const DEFAULTS = {
   timeline_hours: 6,
   gallery_image: 'thumbnail',
   storage_key: null,
-  sync_grid: true,
 };
 const MAX_COLS = 6;
 const MAX_ROWS = 6;
@@ -127,6 +123,8 @@ class FrigateSurveillanceCard extends HTMLElement {
     const lang = this._lang || 'de';
     return LABELS[lang]?.[l] || String(l || '').replace(/_/g, ' ').replace(/^\w/, (m) => m.toUpperCase());
   }
+  /** Nur Administratoren dürfen das Raster in der Karte bearbeiten. */
+  _isAdmin() { return !!this._hass?.user?.is_admin; }
   cam(id) { return this._camMap.get(id); }
   camByFrigate(inst, name) { return this._frigateMap.get(`${inst}|${name}`); }
   $(sel) { return this.shadowRoot.querySelector(sel); }
@@ -139,7 +137,8 @@ class FrigateSurveillanceCard extends HTMLElement {
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2600);
   }
-  _storeKey() { return 'fsc:' + (this._config.storage_key || 'default'); }
+  _gridName() { return String(this._config.storage_key ?? '').trim() || 'default'; }
+  _storeKey() { return 'fsc:' + this._gridName(); }
   _store(patch) {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(this._storeKey()) || '{}'); } catch (e) { /* ignore */ }
@@ -170,8 +169,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._buildCameras();
     const st = this._store();
     this._alertsOpen = st.alerts ?? this._config.alerts_panel;
+    // Raster für alle Benutzer: zuletzt bekannter Stand als Zwischenspeicher, der aktuelle kommt per Abo aus HA
     this._grids = {};
-    for (const id of ['main', 'phone']) this._grids[id] = st.grids?.[id] ? this._fitSlots(st.grids[id]) : this._defaultGrid(id);
+    for (const id of ['main', 'phone']) this._grids[id] = st.shared?.[id] ? this._fitSlots(st.shared[id]) : this._defaultGrid(id);
     this._renderSkeleton();
     this._built = true;
     this._ro = new ResizeObserver(() => this._onResize());
@@ -183,7 +183,6 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._loadRecent();
     if (this.isConnected) { this._startTimers(); this._subscribe(); }
     requestAnimationFrame(() => this._fitHeight());
-    this._loadUserGrids();
   }
 
   _teardown(full) {
@@ -242,7 +241,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     <div class="spacer"></div>
     <div class="online"></div>
     <div class="clock"><span class="ct"></span><span class="cd"></span></div>
-    <button class="ib" data-action="edit" title="${esc(t('edit_grid'))}">${icon('edit')}</button>
+    ${this._isAdmin() ? `<button class="ib" data-action="edit" title="${esc(t('edit_grid'))}">${icon('edit')}</button>` : ''}
     <button class="ib" data-action="toggle-alerts" title="${esc(t('events'))}">${icon('bell')}</button>
     <button class="ib" data-action="fullscreen" title="${esc(t('fullscreen'))}">${icon('fs')}</button>
   </header>
@@ -355,6 +354,8 @@ class FrigateSurveillanceCard extends HTMLElement {
   async _subscribe() {
     if (this._unsubs) return;
     this._unsubs = [];
+    const unGrid = await this._subscribeGrids();
+    if (unGrid) { if (this._unsubs) this._unsubs.push(unGrid); else unGrid(); }
     for (const inst of this._instances || []) {
       try {
         const un = await this.api.subscribeEvents(inst, () => this._debouncedRecent());
@@ -443,17 +444,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     return this._max ? LAYOUTS['1'] : this._gridDefOf(this._grid);
   }
 
+  /** Start-Raster (und „Zurücksetzen“): alle Kameras in der eingestellten Reihenfolge. */
   _defaultGrid(id) {
     const all = this._cams.map((c) => c.id);
-    const cfg = id === 'phone' ? this._config.phone_grid : this._config.grid;
-    if (cfg && typeof cfg === 'object') {
-      const explicit = Array.isArray(cfg.cameras);
-      const cams = explicit ? cfg.cameras.map((x) => (typeof x === 'string' ? x : x?.entity) || null) : all.slice();
-      const layout = cfg.layout != null ? String(cfg.layout) : null;
-      if (layout && LAYOUTS[layout]) return this._fitSlots({ layout, slots: cams }, !explicit);
-      const a = autoLayout(cams.length || all.length);
-      return this._fitSlots({ layout: 'custom', cols: cfg.columns || cfg.cols || a.cols, rows: cfg.rows || a.rows, slots: cams }, !explicit);
-    }
     if (id === 'phone') return this._fitSlots({ layout: 'custom', cols: 1, rows: Math.max(1, all.length), slots: all });
     const a = autoLayout(all.length);
     return this._fitSlots({ layout: 'custom', cols: a.cols, rows: a.rows, slots: all });
@@ -493,36 +486,82 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._saveGrids();
   }
 
+  /*
+   * Das Raster gilt für alle Benutzer und Geräte (Handy hat ein eigenes). Es liegt im gemeinsamen
+   * Frontend-Speicher von Home Assistant: lesen dürfen alle, schreiben nur Administratoren.
+   */
+  _dataKey() { return 'frigate_surveillance_card_' + this._gridName(); }
+
   _saveGrids() {
+    if (!this._isAdmin()) return;
     clearTimeout(this._saveT);
+    // Solange gespeichert wird, ältere Rückmeldungen aus dem Abo ignorieren (sonst springt das Raster kurz zurück)
+    const seq = this._saveSeq = (this._saveSeq || 0) + 1;
+    const done = () => { if (seq === this._saveSeq) this._savePending = false; };
+    this._savePending = true;
     this._saveT = setTimeout(() => {
-      this._store({ grids: this._grids });
-      if (this._config.sync_grid !== false) {
-        Promise.resolve(this._hass.callWS({ type: 'frontend/set_user_data', key: this._userKey(), value: { grids: this._grids, v: 1 } })).catch(() => {});
-      }
+      const grids = JSON.parse(JSON.stringify(this._grids));
+      if (this._sharedOk === false) { this._store({ grids }); done(); return; }
+      this._store({ shared: grids });
+      Promise.resolve(this._hass.callWS({ type: 'frontend/set_system_data', key: this._dataKey(), value: { grids, v: 1 } }))
+        .catch(() => this._toast(this.t('save_failed')))
+        .finally(done);
     }, 400);
   }
-  _userKey() { return 'frigate_surveillance_card_' + (this._config.storage_key || 'default'); }
 
-  /** Raster-Einstellungen aus dem HA-Benutzerprofil laden (geräteübergreifend). */
-  async _loadUserGrids() {
-    if (this._config.sync_grid === false) return;
+  /** Abo auf das gemeinsame Raster – Änderungen eines Admins erscheinen sofort überall. */
+  async _subscribeGrids() {
+    const conn = this._hass?.connection;
     try {
-      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: this._userKey() });
-      const grids = r?.value?.grids;
-      if (!grids || !this._built) return;
-      let changed = false;
-      for (const id of ['main', 'phone']) {
-        if (!grids[id]) continue;
-        const g = this._fitSlots(grids[id]);
-        if (JSON.stringify(g) !== JSON.stringify(this._grids[id])) { this._grids[id] = g; changed = true; }
-      }
-      if (changed && !this._edit) {
-        this._store({ grids: this._grids });
-        this._renderGrid();
-        this._tlEnsureData();
-      }
-    } catch (e) { /* ältere HA-Version – lokal gespeichert reicht */ }
+      if (!conn?.subscribeMessage) throw new Error('no connection');
+      return await conn.subscribeMessage((ev) => this._onSharedGrids(ev?.value), { type: 'frontend/subscribe_system_data', key: this._dataKey() });
+    } catch (e) {
+      // Home Assistant zu alt für gemeinsame Daten: Raster bleibt pro Browser gespeichert
+      this._sharedOk = false;
+      const g = this._store().grids;
+      if (g) this._applyGrids(g);
+      return null;
+    }
+  }
+
+  _onSharedGrids(value) {
+    this._sharedOk = true;
+    if (!this._built || this._edit || this._savePending) return;
+    const grids = value?.grids;
+    if (grids) {
+      this._store({ shared: grids });
+      this._applyGrids(grids);
+      return;
+    }
+    this._store({ shared: null });
+    if (this._isAdmin() && !this._migrated) { this._migrated = true; this._migrateGrids(); return; }
+    this._applyGrids({});
+  }
+
+  /** Noch kein gemeinsames Raster: das bisherige eigene Raster eines Admins übernehmen. */
+  async _migrateGrids() {
+    let grids = null;
+    try {
+      const r = await this._hass.callWS({ type: 'frontend/get_user_data', key: this._dataKey() });
+      grids = r?.value?.grids || null;
+    } catch (e) { /* ignore */ }
+    grids = grids || this._store().grids || null;
+    this._applyGrids(grids || {});
+    if (grids) this._saveGrids();
+  }
+
+  _applyGrids(grids) {
+    if (!this._built) return;
+    let changed = false;
+    for (const id of ['main', 'phone']) {
+      const g = grids[id] ? this._fitSlots(grids[id]) : this._defaultGrid(id);
+      if (JSON.stringify(g) !== JSON.stringify(this._grids[id])) { this._grids[id] = g; changed = true; }
+    }
+    if (!changed) return;
+    this._sel = clamp(this._sel, 0, this._grid.slots.length - 1);
+    this._renderGrid();
+    this._renderEditBar();
+    this._tlEnsureData();
   }
 
   /* ---------- Raster darstellen ---------- */
@@ -576,7 +615,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         tile.classList.add('empty');
         tile.removeAttribute('data-cam');
         tile.draggable = false;
-        media.innerHTML = `<div class="hint">${icon('video')}<span>${esc(this.t(editing ? 'pick_camera' : 'empty_tile'))}</span></div>`;
+        media.innerHTML = `<div class="hint">${icon('video')}<span>${esc(this.t(editing ? 'pick_camera' : this._isAdmin() ? 'empty_tile' : 'empty_tile_ro'))}</span></div>`;
         tile.querySelector('.t-name').textContent = '';
         tile.querySelector('.t-badges').innerHTML = '';
         tile.querySelector('.t-acts').innerHTML = '';
@@ -584,7 +623,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         used.add(camId);
         tile.classList.remove('empty');
         tile.dataset.cam = camId;
-        tile.draggable = !isTouch();
+        tile.draggable = this._isAdmin() && !isTouch();
         const el = rec ? this._recTile(camId).el : this._liveEl(camId, liveMode);
         if (el.parentElement !== media || media.children.length !== 1) media.replaceChildren(el);
         tile.querySelector('.t-name').textContent = this.cam(camId).name;
@@ -712,6 +751,7 @@ class FrigateSurveillanceCard extends HTMLElement {
   }
 
   _a_edit() {
+    if (!this._isAdmin()) return;
     this._edit = !this._edit;
     if (this._edit && this._max) this._max = null;
     this._renderEditBar();
@@ -808,13 +848,13 @@ class FrigateSurveillanceCard extends HTMLElement {
     const r = this._root;
     r.addEventListener('dragstart', (e) => {
       const tile = e.target.closest?.('.tile[data-cam]');
-      if (!tile || this._max || e.target.closest?.('select')) { if (tile) e.preventDefault(); return; }
+      if (!tile || this._max || !this._isAdmin() || e.target.closest?.('select')) { if (tile) e.preventDefault(); return; }
       e.dataTransfer.setData('text/plain', tile.dataset.cam);
       e.dataTransfer.effectAllowed = 'move';
     });
     r.addEventListener('dragover', (e) => {
       const tile = e.target.closest?.('.tile');
-      if (!tile || this._max) return;
+      if (!tile || this._max || !this._isAdmin()) return;
       e.preventDefault();
       this.$$('.tile.dragover').forEach((x) => x !== tile && x.classList.remove('dragover'));
       tile.classList.add('dragover');
@@ -823,7 +863,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     r.addEventListener('drop', (e) => {
       const tile = e.target.closest?.('.tile');
       this.$$('.tile.dragover').forEach((x) => x.classList.remove('dragover'));
-      if (!tile || this._max) return;
+      if (!tile || this._max || !this._isAdmin()) return;
       e.preventDefault();
       const camId = e.dataTransfer.getData('text/plain');
       if (!this.cam(camId)) return;

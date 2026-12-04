@@ -129,8 +129,10 @@ class ClipPlayer {
 
   /** Lädt den Clip ab Wanduhrzeit `from`. */
   async load(from = this.start) {
-    from = clamp(from, this.start, this.end - 0.5);
+    // Die Adressen von Frigate kennen nur ganze Sekunden
+    from = Math.floor(clamp(from, this.start, this.end - 0.5));
     this.base = from;
+    this._seekTok = (this._seekTok || 0) + 1;
     this.host.classList.add('cp-loading');
     const used = await this.player.load(this.o.sourcesFor(from), 0);
     if (!used) return null;
@@ -141,16 +143,33 @@ class ClipPlayer {
     return used;
   }
 
+  /*
+   * Springen: Nur wenn die Quelle wirklich spulbar ist (z. B. HLS), wird direkt gesprungen.
+   * Frigate-Clips kommen oft als Datenstrom – dort ignoriert der Browser das Springen, auch
+   * innerhalb des schon geladenen Teils. Dann wird der Clip ab der Zielzeit neu geladen.
+   */
   seek(t) {
     t = clamp(t, this.start, this.end - 0.2);
     const rel = t - this.base;
     const v = this.video;
-    if (rel >= 0 && (this._covers(v.buffered, rel, false) || this._covers(v.seekable, rel, true))) {
-      try { v.currentTime = rel; } catch (e) { /* ignore */ }
+    if (rel >= 0 && isFinite(v.duration) && this._covers(v.seekable, rel, true)) {
+      const tok = this._seekTok = (this._seekTok || 0) + 1;
+      try { v.currentTime = rel; } catch (e) { this._reload(t); return; }
       this._ui();
+      // Prüfen, ob der Sprung geklappt hat – sonst neu laden
+      const check = (late) => {
+        if (tok !== this._seekTok || !this.video.isConnected) return;
+        if (v.seeking) { if (late) this._reload(t); else setTimeout(() => check(true), 3000); return; }
+        const expected = rel + (v.paused ? 0 : 1.5 * this.rate);
+        if (!late && Math.abs(v.currentTime - expected) > 2.5) this._reload(t);
+      };
+      setTimeout(() => check(false), 1500);
       return;
     }
-    this.load(t).catch(() => this.o.onError?.());
+    this._reload(t);
+  }
+  _reload(t) {
+    this.load(t).catch(() => { this.host.classList.remove('cp-loading'); this.o.onError?.(); });
   }
   skip(d) { this.seek(this.pos + d); }
   toggle() {

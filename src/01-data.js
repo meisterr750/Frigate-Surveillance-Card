@@ -123,9 +123,9 @@ function buildCamera(hass, conf, defaults, t) {
   const st = hass.states[id];
   const attrs = st?.attributes || {};
   const camObj = objId(id);
-  const frigate = conf.frigate_name || conf.camera_name || attrs.camera_name || camObj;
-  let inst = conf.instance_id || defaults.instance_id;
-  if (!inst) inst = attrs.client_id && attrs.client_id !== 'None' ? attrs.client_id : 'frigate';
+  // Kameraname in Frigate und Frigate-Server liefert die Frigate-Integration selbst mit
+  const frigate = attrs.camera_name || camObj;
+  const inst = attrs.client_id && attrs.client_id !== 'None' ? attrs.client_id : 'frigate';
   const cam = {
     id,
     name: conf.name || attrs.friendly_name || frigate,

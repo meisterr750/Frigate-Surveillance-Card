@@ -22,7 +22,7 @@ if (!window.customCards.some((c) => c.type === CAM_TAG)) {
   window.customCards.push({
     type: CAM_TAG,
     name: 'Frigate Kamera',
-    description: 'Eine Frigate-Kamera live – mit Status, Rückblick, letzten Ereignissen, PTZ und Vollbild.',
+    description: 'Eine Frigate-Kamera live – mit Status (REC, Bewegung, Objekte), PTZ, Vollbild und auf Wunsch den letzten Ereignissen.',
     preview: true,
     documentationURL: DOC_URL,
   });

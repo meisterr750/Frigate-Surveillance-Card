@@ -26,6 +26,7 @@ Ein Paket, zwei Karten:
   ab genau diesem Moment ab, ein Klick auf **Live** springt zurück. Ereignisse sind farbig markiert.
 - **Raster bearbeiten** – direkt in der Karte über das Stift-Symbol: Vorlagen (1, 2, 4, 1+5, 1+7, 9,
   1+12, 16) oder freie Spalten × Zeilen, Kameras per Auswahlliste oder Ziehen anordnen.
+  Nur Administratoren dürfen das Raster ändern, es gilt dann für alle Benutzer und Geräte.
 - **Ereignisse** – Leiste mit den neuesten Erkennungen, Galerie mit Filtern, Clip und
   Schnappschuss, Favoriten, Download und „In Zeitleiste öffnen“. Clips haben eine eigene
   Abspielleiste mit Uhrzeit, markiertem Ereignis-Zeitraum, Spulen und Tempo.
@@ -39,14 +40,14 @@ Ein Paket, zwei Karten:
 
 ### Frigate Kamera (einzelne Kamera)
 
-![Drei Kamera-Karten, zwei davon mit den letzten Ereignissen](docs/images/camera-card.png)
+![Drei Kamera-Karten](docs/images/camera-card.png)
 
 - **Live-Bild** mit Kameraname und Status: REC, Bewegung und erkannte Objekte.
-- **Rückblick-Knopf** – spielt die letzten Sekunden direkt in der Karte ab (Dauer einstellbar).
-- **Letzte Ereignisse** (optional) – kleine Vorschaubilder unter dem Bild; Antippen spielt den Clip
-  direkt in der Karte ab, „Live“ springt zurück.
 - **Vollbild**, Ton, Standbild speichern und **PTZ-Steuerung** (falls die Kamera das kann).
-- Frei wählbares **Seitenverhältnis** (16:9, 4:3, 1:1, 21:9, 9:16) und was beim Antippen passiert.
+- Frei wählbares **Seitenverhältnis** (16:9, 4:3, 1:1, 21:9, 9:16) und **Bildausschnitt**.
+- **Letzte Ereignisse** (optional) als Vorschaubilder unter dem Bild – Antippen spielt den Clip
+  direkt in der Karte ab, mit eigener Abspielleiste zum Spulen.
+- Antippen des Live-Bildes öffnet die gewohnten **Details von Home Assistant**.
 
 ### Für beide Karten
 
@@ -59,7 +60,8 @@ Ein Paket, zwei Karten:
 
 - [Frigate](https://frigate.video) (0.13 oder neuer empfohlen)
 - Die **Frigate-Integration** für Home Assistant, eingerichtet und verbunden
-- Home Assistant 2024.x oder neuer
+- Home Assistant 2024.x oder neuer – für ein gemeinsames Raster aller Benutzer **2025.12 oder neuer**
+  (bei älteren Versionen merkt sich jeder Browser sein eigenes Raster)
 
 Die Karten finden alle Frigate-Kameras automatisch und nutzen nur die Frigate-Integration –
 Frigate selbst muss nicht direkt erreichbar sein, auch nicht von unterwegs.
@@ -88,7 +90,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 
 1. [`frigate-surveillance-card.js`](frigate-surveillance-card.js) herunterladen und nach `/config/www/` kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen:**
-   URL `/local/frigate-surveillance-card.js?v=2.1.0`, Typ **JavaScript-Modul**.
+   URL `/local/frigate-surveillance-card.js?v=2.2.0`, Typ **JavaScript-Modul**.
 3. Browser neu laden. Bei jeder neuen Version die Zahl hinter `?v=` erhöhen.
 
 ## Einrichten
@@ -104,15 +106,16 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
    | Bereich | Was du einstellen kannst |
    |---|---|
    | *(oben)* | Titel, Auswahl und Reihenfolge der Kameras |
-   | **Live-Bild** | Art der Live-Wiedergabe, Live oder Standbilder im Raster, Bildausschnitt |
+   | **Live-Bild** | Art der Live-Wiedergabe, Live oder Standbilder im Raster, Höchstzahl Live-Videos, Standbild-Intervall, Bildausschnitt |
    | **Kamera-Optionen** | pro Kamera: Anzeigename, eigene Live-Wiedergabe, go2rtc-Stream-Name |
    | **Ereignisse** | Ereignisleiste, Anzahl, Objektfilter, Galeriebilder, Clip-Länge |
    | **Darstellung** | Zeitraum der Zeitleiste, Farben, Sprache, Höhe |
-   | **Erweitert** | Kameras ausblenden, Raster-Speicherung, Frigate-Instanz, hls.js |
+   | **Erweitert** | Kameras ausblenden, Raster-Name (für verschiedene Raster auf mehreren Dashboards), hls.js |
 
 4. Speichern und in der Karte auf das **Stift-Symbol** tippen, um das Raster einzurichten
-   (Layout und welche Kamera in welche Kachel). Das Raster wird in deinem Home-Assistant-Profil
-   gespeichert und gilt auf allen Geräten; das Handy hat ein eigenes Raster.
+   (Layout und welche Kamera in welche Kachel). Das Raster gilt für **alle Benutzer und Geräte**,
+   das Handy hat ein eigenes Raster. Den Stift sehen nur **Administratoren** – alle anderen
+   Benutzer sehen das Raster so, wie es eingerichtet wurde, und können es nicht verändern.
 
 ### Einzelne Kamera
 
@@ -122,9 +125,10 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
    | Bereich | Was du einstellen kannst |
    |---|---|
    | *(oben)* | Kamera, eigener Name |
-   | **Live-Bild** | Art der Live-Wiedergabe, go2rtc-Stream-Name, Standbild-Intervall, Bildausschnitt |
-   | **Anzeige** | Seitenverhältnis, Name, Status und Knöpfe ein/aus, was beim Antippen passiert |
-   | **Ereignisse** | letzte Ereignisse unter dem Bild ein/aus, Anzahl, Dauer des Rückblicks |
+   | **Live-Bild** | Art der Live-Wiedergabe, go2rtc-Stream-Name, Standbild-Intervall |
+   | **Anzeige** | Seitenverhältnis, Bildausschnitt, Name, Status und Knöpfe ein/aus |
+   | **Ereignisse** | Letzte Ereignisse unter dem Bild ein/aus, Anzahl |
+   | **Erweitert** | Adresse von hls.js (für Clips in Chrome/Edge/Firefox) |
 
 > **Tipp:** Siehst du nur Standbilder statt Live-Video, stelle unter **Live-Bild → Live-Wiedergabe**
 > auf **„Über Frigate (MSE)“** um. Dann kommt das Live-Bild über denselben Weg wie in der
@@ -141,7 +145,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 | Pause / ±10 Sekunden | Leertaste / ← → | Knöpfe |
 | Datum wählen | Datumsfeld | Uhrzeit antippen |
 | Kamera vergrößern | Doppelklick | Antippen, wischen für die nächste |
-| Raster bearbeiten | Stift oben | Stift oben |
+| Raster bearbeiten (nur Admins) | Stift oben | Stift oben |
 | Schließen / Verkleinern | Esc | „Übersicht“ |
 
 ## Fehlersuche
@@ -151,8 +155,8 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
   (Überwachungszentrale: **Kamera-Optionen**, Kamera-Karte: **Live-Bild**).
 - **„Keine Frigate-Kameras gefunden“:** Ist die Frigate-Integration eingerichtet und sind die
   Kamera-Entitäten verfügbar?
-- **Ereignisse oder Zeitleiste leer:** Unter **Erweitert → Frigate-Instanz** prüfen (nur bei mehreren
-  Frigate-Servern nötig; entspricht der MQTT-`client_id`, Standard `frigate`).
+- **Ereignisse oder Zeitleiste leer:** Ist die Aufnahme in Frigate aktiviert? Die Karte erkennt
+  selbst, zu welchem Frigate-Server eine Kamera gehört – auch bei mehreren Servern.
 - **„Aufnahme konnte nicht geladen werden“:** Ist die Aufnahme in Frigate aktiviert? Chrome, Edge und
   Firefox laden für die Wiedergabe einmalig hls.js aus dem Internet – ist das blockiert, unter
   **Erweitert** eine lokale Kopie angeben.
@@ -161,7 +165,9 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 <details>
 <summary><b>Für Fortgeschrittene: alle Optionen als YAML</b></summary>
 
-Alles, was die grafischen Editoren einstellen, lässt sich auch im Code-Editor der Karte setzen.
+Jede Option gibt es auch im grafischen Editor – YAML ist nur eine andere Schreibweise, z. B. zum
+Kopieren einer Karte. Das Raster selbst (Layout und Kachel-Belegung) richtest du in der Karte über
+das Stift-Symbol ein, nicht hier.
 
 **Überwachungszentrale**
 
@@ -177,6 +183,7 @@ camera_options:
     go2rtc_stream: garten_main
 live_provider: auto            # auto | mse | snapshot
 grid_live: true
+max_live_streams: 16           # mehr Kameras im Raster → nur Standbilder
 snapshot_interval: 3
 fit: contain                   # contain | cover
 alerts_panel: true
@@ -189,16 +196,8 @@ timeline_hours: 6
 theme: dark                    # dark | ha
 language: de                   # de | en (Standard: wie Home Assistant)
 height: auto                   # oder z. B. 900px / 100vh
-sync_grid: true
-storage_key: wohnzimmer
-instance_id: frigate
+storage_key: aussen            # Raster-Name – nur für verschiedene Raster auf mehreren Dashboards
 hls_js_url: https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js
-grid:                          # Start-Raster, bis es in der Karte geändert wird
-  layout: 6                    # 1 | 2 | 4 | 6 | 8 | 9 | 13 | 16 – oder columns/rows
-  cameras: [camera.einfahrt, camera.haustuer]
-phone_grid:
-  columns: 1
-  rows: 4
 ```
 
 **Einzelne Kamera**
@@ -215,10 +214,9 @@ aspect_ratio: "16:9"           # 16:9 | 4:3 | 1:1 | 21:9 | 9:16
 show_name: true
 show_status: true
 show_controls: true
-tap_action: fullscreen         # fullscreen | more-info | none
-show_events: true
+show_events: false             # letzte Ereignisse unter dem Bild
 events_count: 6
-replay_seconds: 30             # 0 = Rückblick-Knopf ausblenden
+hls_js_url: https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js
 ```
 
 </details>

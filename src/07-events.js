@@ -334,9 +334,10 @@ const EventsMixin = {
       markE: ev.end_time || e,
       muted: true,
       docked: true,
+      // HLS zuerst: spulbar wie in der Zeitleiste. MP4 nur als Ersatz (dort wird beim Spulen neu geladen).
       sourcesFor: (from) => [
-        { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, from, e) },
         { kind: 'hls', path: this.api.pVodRange(ev._inst, ev.camera, from, e) },
+        { kind: 'mp4', path: this.api.pClipMp4(ev._inst, ev.camera, from, e) },
       ],
     });
     this._evPlayer = p;
