@@ -354,9 +354,11 @@ if (!customElements.get(LIVE_TAG)) customElements.define(LIVE_TAG, FscLiveView);
 /*  Aufnahme-Player (HLS über hls.js/nativ, MP4 als Rückfallebene)     */
 /* ------------------------------------------------------------------ */
 class RecPlayer {
-  constructor(video, card) {
+  /** hlsOpts: zusätzliche hls.js-Einstellungen (z. B. kleiner Puffer für die Vorschau) */
+  constructor(video, card, hlsOpts) {
     this.video = video;
     this.card = card;
+    this.hlsOpts = hlsOpts || {};
     this.hls = null;
     this.token = 0;
   }
@@ -417,7 +419,7 @@ class RecPlayer {
   _hlsjs(Hls, url, offset, token) {
     const v = this.video;
     return new Promise((resolve, reject) => {
-      const hls = new Hls({ startPosition: offset, maxBufferLength: 30, backBufferLength: 60, enableWorker: true });
+      const hls = new Hls({ startPosition: offset, maxBufferLength: 30, backBufferLength: 60, enableWorker: true, ...this.hlsOpts });
       this.hls = hls;
       let ready = false;
       const to = setTimeout(() => { if (!ready) { reject(new Error('timeout')); this._destroyHls(); } }, 45000);

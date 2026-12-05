@@ -20,7 +20,6 @@ const EventsMixin = {
     if (!top) return;
     const kind = top.dataset.kind;
     if (kind === 'event') { this._evPlayer?.stop(); this._evPlayer = null; this._modalEv = null; this._evModal = null; }
-    if (kind === 'cam') this._camModal = null;
     if (kind === 'gallery') { this._galIO?.disconnect(); this._galEl = null; }
     top.remove();
   },
@@ -124,7 +123,8 @@ const EventsMixin = {
     const params = {
       limit,
       after: r.after != null ? Math.floor(r.after) : undefined,
-      before: g.items.length ? g.items[g.items.length - 1].start_time : (r.before != null ? Math.ceil(r.before) : undefined),
+      // Die Frigate-Integration nimmt nur ganze Sekunden an; doppelte Ereignisse werden unten aussortiert
+      before: g.items.length ? Math.ceil(g.items[g.items.length - 1].start_time) : (r.before != null ? Math.ceil(r.before) : undefined),
       labels: g.label ? [g.label] : undefined,
       favorites: g.fav ? true : undefined,
     };
@@ -302,7 +302,9 @@ const EventsMixin = {
     this._evPlayer = null;
     box.querySelectorAll('video, img, .msg, .clip').forEach((x) => x.remove());
     box.classList.add('loading');
+    box.classList.toggle('docked', mode === 'clip');
     const showSnapshot = async (note) => {
+      box.classList.remove('docked');
       const img = document.createElement('img');
       img.alt = '';
       box.prepend(img);
@@ -403,74 +405,5 @@ const EventsMixin = {
     else if (i >= 0) this._selectTile(i);
     else this._maximize(cam.id);
     this._seek(ev.start_time - (Number(this._config.clip_pre) || 3));
-  },
-
-  /* ---------- Kamera-Einstellungen ---------- */
-  _openCamSettings(camId) {
-    const cam = this.cam(camId);
-    if (!cam) return;
-    const t = this.t.bind(this);
-    const m = this._openModal(`
-      <div class="m-h">
-        <div class="m-title"><b>${esc(cam.name)}</b><small class="cs-status"></small></div>
-        <button class="ib" data-action="modal-close">${icon('close')}</button>
-      </div>
-      <div class="m-body">
-        <div class="m-sec cs-sw"></div>
-        <div class="m-sec cs-stats"></div>
-        <div class="m-sec" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:0">
-          <button class="btn" data-action="cs-max" data-cam="${esc(cam.id)}">${icon('expand')}<span>${esc(t('maximize'))}</span></button>
-          <button class="btn" data-action="cs-ev" data-cam="${esc(cam.id)}">${icon('bell')}<span>${esc(t('events'))}</span></button>
-        </div>
-      </div>`, 'small', 'cam');
-    this._camModal = m;
-    this._camModalId = camId;
-    this._updateCamSettings();
-  },
-
-  _updateCamSettings() {
-    const cam = this.cam(this._camModalId);
-    const m = this._camModal;
-    if (!cam || !m) return;
-    const h = this._hass;
-    const t = this.t.bind(this);
-    m.querySelector('.cs-status').innerHTML = this._statusText(cam);
-    const sw = m.querySelector('.cs-sw');
-    sw.innerHTML = cam.switches.length
-      ? `<h4>${esc(t('settings'))}</h4>` + cam.switches.map((s) => {
-        const st = h.states[s.id];
-        const on = st?.state === 'on';
-        return `<div class="sw-row"><span>${esc(switchLabel(h, s, cam, t))}</span><button class="toggle ${on ? 'on' : ''}" data-action="sw-toggle" data-entity="${esc(s.id)}" ${!st || st.state === 'unavailable' ? 'disabled' : ''}></button></div>`;
-      }).join('')
-      : '';
-    sw.style.display = cam.switches.length ? '' : 'none';
-    const stats = m.querySelector('.cs-stats');
-    const rows = Object.entries(cam.stats).map(([k, id]) => {
-      const v = h.states[id]?.state;
-      return v != null && v !== 'unavailable' ? `<div class="kv"><span>${esc(t(k))}</span><span>${esc(v)}</span></div>` : '';
-    }).join('');
-    stats.innerHTML = rows ? `<h4>${esc(t('stats'))}</h4>${rows}` : '';
-    stats.style.display = rows ? '' : 'none';
-  },
-
-  _a_sw_toggle(el) {
-    const id = el.dataset.entity;
-    const on = this._hass.states[id]?.state === 'on';
-    el.classList.toggle('on', !on);
-    Promise.resolve(this._hass.callService('switch', on ? 'turn_off' : 'turn_on', { entity_id: id })).catch(() => {
-      el.classList.toggle('on', on);
-      this._toast(this.t('service_failed'));
-    });
-  },
-  _a_cs_max(el) {
-    const id = el.dataset.cam;
-    this._closeAllModals();
-    if (this._edit) this._a_edit();
-    this._maximize(id);
-  },
-  _a_cs_ev(el) {
-    const id = el.dataset.cam;
-    this._closeAllModals();
-    this._openGallery({ camera: id });
   },
 };

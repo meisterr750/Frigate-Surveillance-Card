@@ -2,7 +2,7 @@
 /* ------------------------------------------------------------------ */
 /*  Registrierung                                                      */
 /* ------------------------------------------------------------------ */
-Object.assign(FrigateSurveillanceCard.prototype, PlaybackMixin, EventsMixin);
+Object.assign(FrigateSurveillanceCard.prototype, PlaybackMixin, ZoomMixin, EventsMixin);
 
 if (!customElements.get(TAG)) customElements.define(TAG, FrigateSurveillanceCard);
 if (!customElements.get(CAM_TAG)) customElements.define(CAM_TAG, FrigateSurveillanceCameraCard);

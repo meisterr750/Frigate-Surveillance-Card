@@ -44,6 +44,8 @@ const EDITOR_STR = {
     clip_post: 'Sekunden nach dem Ereignis',
     sec_look: 'Darstellung',
     timeline_hours: 'Zeitleiste: sichtbarer Zeitraum beim Start',
+    timeline_preview: 'Zeitleiste: Vorschaubild beim Überfahren mit der Maus',
+    timeline_preview_h: 'Zeigt über der Zeitleiste ein Bild aus der Aufnahme, auch beim Ziehen. Lädt dafür kurze Stücke aus Frigate.',
     theme: 'Farben',
     theme_dark: 'Dunkel (Überwachungs-Look)',
     theme_ha: 'Wie das Home-Assistant-Design',
@@ -62,6 +64,7 @@ const EDITOR_STR = {
     cc_name_h: 'Leer lassen für den Namen aus Home Assistant.',
     sec_view: 'Anzeige',
     aspect_ratio: 'Seitenverhältnis',
+    aspect_ratio_h: 'Gilt, solange die Höhe der Karte im Dashboard auf „automatisch“ steht. Stellst du die Höhe selbst ein, passt sich das Bild daran an – mit „Kachel füllen“ ohne schwarze Ränder.',
     show_name: 'Kameraname anzeigen',
     show_status: 'Status anzeigen (REC, Bewegung, erkannte Objekte)',
     show_controls: 'Bedienknöpfe anzeigen',
@@ -109,6 +112,8 @@ const EDITOR_STR = {
     clip_post: 'Seconds after the event',
     sec_look: 'Appearance',
     timeline_hours: 'Timeline: visible range on start',
+    timeline_preview: 'Timeline: preview image on mouse hover',
+    timeline_preview_h: 'Shows a frame from the recording above the timeline, also while dragging. Loads short pieces from Frigate for this.',
     theme: 'Colors',
     theme_dark: 'Dark (surveillance look)',
     theme_ha: 'Follow Home Assistant theme',
@@ -127,6 +132,7 @@ const EDITOR_STR = {
     cc_name_h: 'Leave empty for the name from Home Assistant.',
     sec_view: 'Display',
     aspect_ratio: 'Aspect ratio',
+    aspect_ratio_h: 'Used while the card height in the dashboard is “auto”. If you set the height yourself, the image adapts to it – with “Fill tile” without black bars.',
     show_name: 'Show camera name',
     show_status: 'Show status (REC, motion, detected objects)',
     show_controls: 'Show buttons',
@@ -138,7 +144,7 @@ const EDITOR_STR = {
 };
 
 const EDITOR_SIMPLE_KEYS = ['live_provider', 'grid_live', 'max_live_streams', 'snapshot_interval', 'fit', 'alerts_panel', 'events_limit', 'gallery_image',
-  'clip_pre', 'clip_post', 'timeline_hours', 'theme', 'height', 'storage_key', 'hls_js_url'];
+  'clip_pre', 'clip_post', 'timeline_hours', 'timeline_preview', 'theme', 'height', 'storage_key', 'hls_js_url'];
 /** Früher im Editor, heute ohne Wirkung – wird beim Speichern entfernt. */
 const EDITOR_OBSOLETE_KEYS = ['sync_grid', 'grid', 'phone_grid', 'instance_id'];
 const EDITOR_LABELS = ['person', 'car', 'truck', 'motorcycle', 'bicycle', 'bus', 'dog', 'cat', 'bird', 'horse', 'package', 'face', 'license_plate'];
@@ -201,6 +207,7 @@ class FscBaseEditor extends HTMLElement {
       this.shadowRoot.innerHTML = `
         <style>
           :host { display: block; }
+          [hidden] { display: none !important; }
           .info { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
             background: rgba(43,140,255,.12); color: var(--primary-text-color); font-size: 14px; line-height: 1.4; }
           .info svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--primary-color, #2b8cff); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 1px; }
@@ -309,6 +316,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
       {
         type: 'expandable', name: 'sec_look', title: t('sec_look'), flatten: true, schema: [
           { name: 'timeline_hours', selector: { number: { min: 1, max: 72, step: 1, mode: 'slider', unit_of_measurement: 'h' } } },
+          { name: 'timeline_preview', selector: { boolean: {} } },
           { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'dark', label: t('theme_dark') }, { value: 'ha', label: t('theme_ha') }] } } },
           { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t('lang_auto') }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }] } } },
           { name: 'height', selector: { text: {} } },

@@ -82,9 +82,6 @@ class FrigateApi {
 /* ------------------------------------------------------------------ */
 /*  Kameramodell                                                       */
 /* ------------------------------------------------------------------ */
-const SWITCH_ORDER = ['enabled', 'detect', 'recordings', 'snapshots', 'motion', 'audio', 'review_alerts', 'review_detections',
-  'improve_contrast', 'ptz_autotracker', 'birdseye', 'object_descriptions', 'review_descriptions'];
-
 function isFrigateCamera(hass, id) {
   if (!id.startsWith('camera.')) return false;
   const reg = hass.entities?.[id];
@@ -101,7 +98,7 @@ function relatedEntities(hass, camId) {
   for (const id of Object.keys(hass.states)) {
     if (id === camId) continue;
     const dom = id.split('.')[0];
-    if (dom !== 'switch' && dom !== 'binary_sensor' && dom !== 'sensor') continue;
+    if (dom !== 'switch' && dom !== 'binary_sensor') continue;
     if (devId) {
       if (reg[id]?.device_id !== devId) continue;
     } else if (!objId(id).startsWith(prefix)) continue;
@@ -133,10 +130,9 @@ function buildCamera(hass, conf, defaults, t) {
     instance: inst,
     provider: conf.live_provider || defaults.live_provider || 'auto',
     stream: conf.go2rtc_stream || frigate,
-    switches: [],
+    swRec: null,
     motion: null,
     occupancy: [],
-    stats: {},
     ptz: undefined,
   };
   const related = relatedEntities(hass, id);
@@ -144,8 +140,8 @@ function buildCamera(hass, conf, defaults, t) {
     const dom = eid.split('.')[0];
     const o = objId(eid);
     if (dom === 'switch') {
-      const key = hass.entities?.[eid]?.translation_key || entityKey(eid, camObj);
-      cam.switches.push({ id: eid, key });
+      // Nur der Aufnahme-Schalter zählt (REC-Anzeige); die übrigen Frigate-Schalter bleiben in Frigate
+      if ((hass.entities?.[eid]?.translation_key || entityKey(eid, camObj)) === 'recordings') cam.swRec = eid;
     } else if (dom === 'binary_sensor') {
       if (o.endsWith('_motion')) cam.motion = eid;
       else if (o.endsWith('_occupancy')) {
@@ -154,25 +150,18 @@ function buildCamera(hass, conf, defaults, t) {
         const countId = `sensor.${o.slice(0, -'_occupancy'.length)}_count`;
         cam.occupancy.push({ id: eid, label, count: hass.states[countId] ? countId : null });
       }
-    } else if (dom === 'sensor') {
-      for (const k of ['camera_fps', 'detection_fps', 'process_fps', 'skipped_fps']) if (o.endsWith('_' + k)) cam.stats[k] = eid;
     }
   }
-  cam.switches.sort((a, b) => {
-    const ia = SWITCH_ORDER.indexOf(a.key), ib = SWITCH_ORDER.indexOf(b.key);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.id.localeCompare(b.id);
-  });
-  cam.swRec = cam.switches.find((s) => s.key === 'recordings')?.id || null;
-  cam.swDetect = cam.switches.find((s) => s.key === 'detect')?.id || null;
   return cam;
 }
 
-/** Aktueller Zustand einer Kamera: offline, Aufnahme, Erkennung, Bewegung, erkannte Objekte. */
+/** Aktueller Zustand einer Kamera: offline, Aufnahme, Bewegung, erkannte Objekte. */
 function cameraStatus(hass, cam) {
   const so = hass.states[cam.id];
   const offline = !so || so.state === 'unavailable';
-  const rec = cam.swRec ? hass.states[cam.swRec]?.state === 'on' : so?.state === 'recording';
-  const detect = cam.swDetect ? hass.states[cam.swDetect]?.state === 'on' : true;
+  // Schalter, die „nicht verfügbar“ sind (z. B. ohne MQTT-Verbindung), sagen nichts aus
+  const sw = (id) => { const v = id ? hass.states[id]?.state : null; return v === 'on' || v === 'off' ? v === 'on' : null; };
+  const rec = sw(cam.swRec) ?? so?.state === 'recording';
   const motion = cam.motion ? hass.states[cam.motion]?.state === 'on' : false;
   const objects = [];
   for (const o of cam.occupancy) {
@@ -180,14 +169,6 @@ function cameraStatus(hass, cam) {
     const n = o.count ? parseInt(hass.states[o.count]?.state, 10) : 1;
     objects.push({ label: o.label, n: isFinite(n) && n > 0 ? n : 1 });
   }
-  return { offline, rec, detect, motion, objects };
+  return { offline, rec, motion, objects };
 }
 
-function switchLabel(hass, sw, cam, t) {
-  const k = 'sw_' + sw.key;
-  const tr = t(k);
-  if (tr !== k) return tr;
-  let n = hass.states[sw.id]?.attributes?.friendly_name || sw.key;
-  if (n.toLowerCase().startsWith(cam.name.toLowerCase())) n = n.slice(cam.name.length).trim();
-  return n || sw.key;
-}

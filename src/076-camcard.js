@@ -25,19 +25,20 @@ const CAM_DEFAULTS = {
 const CAM_OBSOLETE_KEYS = ['tap_action', 'replay_seconds', 'instance_id'];
 
 const CAM_STYLES = `
-:host { display: block; --fsc-accent: var(--primary-color, #2b8cff); --fsc-rec: #ff4d4f; --fsc-motion: #ffa940; }
+/* Höhe: "automatisch" = Seitenverhältnis; stellt man die Höhe im Dashboard ein, füllt die Karte genau diese Höhe */
+:host { display: block; height: 100%; --fsc-accent: var(--primary-color, #2b8cff); --fsc-rec: #ff4d4f; --fsc-motion: #ffa940; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; }
 ha-card {
-  display: block; overflow: hidden; position: relative; color: var(--primary-text-color);
+  display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative; color: var(--primary-text-color);
   background: var(--ha-card-background, var(--card-background-color, #fff));
   border-radius: var(--ha-card-border-radius, 12px);
   border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
   box-shadow: var(--ha-card-box-shadow, none);
 }
 .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
-.stage { position: relative; width: 100%; background: #000; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stage { position: relative; width: 100%; flex: 1 1 auto; min-height: 0; background: #000; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .media { position: absolute; inset: 0; }
 .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: #aaa; font-size: 14px; }
 .t-top {
@@ -75,7 +76,7 @@ ha-card {
 .pbbar .live .i { width: 15px; height: 15px; }
 
 /* Letzte Ereignisse */
-.evs { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
+.evs { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
 .evs .none { color: var(--secondary-text-color, #888); font-size: 13px; padding: 6px 4px; }
 .evt { flex: none; width: 118px; cursor: pointer; border-radius: 8px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; border: 2px solid transparent; }
 .evt:hover, .evt.on { border-color: var(--fsc-accent); }
@@ -152,7 +153,7 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
   get hass() { return this._hass; }
 
   getCardSize() { return this._config?.show_events ? 6 : 4; }
-  getGridOptions() { return { columns: 6, min_columns: 3, rows: 'auto' }; }
+  getGridOptions() { return { columns: 6, min_columns: 3, rows: 'auto', min_rows: 2 }; }
 
   connectedCallback() {
     document.addEventListener('fullscreenchange', this._onFs);

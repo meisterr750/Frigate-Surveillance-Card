@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -18,18 +18,13 @@ const STR = {
   de: {
     title: 'Überwachung',
     live: 'Live', playback: 'Wiedergabe', events: 'Ereignisse', cameras: 'Kameras',
-    offline: 'Offline', unavailable: 'Nicht verfügbar',
-    st_recording: 'Aufnahme', st_idle: 'Bereit', st_streaming: 'Streamt', st_detect_off: 'Erkennung aus', st_rec_off: 'Aufnahme aus',
-    sw_detect: 'Objekterkennung', sw_recordings: 'Aufnahme', sw_snapshots: 'Schnappschüsse', sw_motion: 'Bewegungserkennung',
-    sw_audio: 'Audioerkennung', sw_improve_contrast: 'Kontrastverbesserung', sw_ptz_autotracker: 'PTZ-Autotracking',
-    sw_review_alerts: 'Warnungen', sw_review_detections: 'Erkennungen', sw_birdseye: 'Birdseye', sw_enabled: 'Kamera aktiv',
-    sw_object_descriptions: 'Objektbeschreibungen', sw_review_descriptions: 'Review-Beschreibungen',
+    offline: 'Offline',
     layout: 'Layout', auto: 'Automatisch', list: 'Liste', page: 'Seite', patrol: 'Rundgang', fullscreen: 'Vollbild', exit_fullscreen: 'Vollbild beenden',
     toggle_sidebar: 'Kameraliste', toggle_alerts: 'Ereignisleiste',
     drop_here: 'Kamera hierher ziehen oder in der Liste wählen',
     no_cameras: 'Keine Frigate-Kameras gefunden. Ist die Frigate-Integration installiert? Kameras können auch in der Kartenkonfiguration angegeben werden.',
     recent_events: 'Ereignisse', no_events: 'Keine Ereignisse', load_more: 'Mehr laden', loading: 'Lädt …', end_of_list: 'Keine weiteren Ereignisse',
-    all_cameras: 'Alle Kameras', all_labels: 'Alle Objekte', today: 'Heute', yesterday: 'Gestern', d7: 'Letzte 7 Tage', d30: 'Letzte 30 Tage',
+    all_cameras: 'Alle Kameras', all_labels: 'Alle Objekte', today: 'Heute', yesterday: 'Gestern', zoom_reset: 'Zoom zurücksetzen', d7: 'Letzte 7 Tage', d30: 'Letzte 30 Tage',
     all_time: 'Gesamter Zeitraum', favorites: 'Favoriten',
     clip: 'Clip', snapshot: 'Schnappschuss', favorite: 'Als Favorit markieren', unfavorite: 'Favorit entfernen',
     download_snapshot: 'Schnappschuss laden', download_clip: 'Clip laden', open_timeline: 'In Zeitleiste öffnen',
@@ -39,8 +34,6 @@ const STR = {
     no_recording: 'Keine Aufnahme zu diesem Zeitpunkt', clip_unavailable: 'Clip nicht verfügbar', stream_error: 'Stream nicht verfügbar',
     playback_error: 'Aufnahme konnte nicht geladen werden', pb_hint: 'Auf die Zeitleiste tippen, um Aufnahmen abzuspielen',
     ptz: 'PTZ-Steuerung', presets: 'Positionen', zoom_in: 'Heranzoomen', zoom_out: 'Herauszoomen',
-    settings: 'Kamera-Einstellungen', stats: 'Statistik', camera_fps: 'Kamera-FPS', detection_fps: 'Erkennungs-FPS',
-    process_fps: 'Verarbeitungs-FPS', skipped_fps: 'Übersprungen (FPS)',
     just_now: 'gerade eben', min_ago: 'vor {n} Min.', h_ago: 'vor {n} Std.',
     show_group: 'Gruppe im Raster anzeigen', all: 'Alle', now: 'Jetzt', back: 'Zurück', overview: 'Übersicht',
     mute: 'Ton aus', unmute: 'Ton an', maximize: 'Maximieren', restore: 'Verkleinern', refresh: 'Aktualisieren',
@@ -52,24 +45,19 @@ const STR = {
     pick_entity: 'Bitte im Karten-Editor eine Frigate-Kamera auswählen.',
     cam_missing: 'Kamera nicht gefunden: {id}',
     remove: 'Entfernen', date: 'Datum', show_all: 'Alle', prev_day: 'Vorheriger Tag', next_day: 'Nächster Tag', no_recording_short: 'Keine Aufnahme',
-    tl_hint: 'Blaue Spur: Aufnahmen von {cam} (ausgewählte Kachel). Ziehen zum Spulen, Mausrad zum Zoomen.',
+    tl_hint: 'Oben: Aufnahmen von {cam} (■ = ausgewählte Kachel, Wechsel über die Kachel). Darunter je Kamera die Ereignisse – lange dünne Linien sind stehende Objekte wie geparkte Autos. Ziehen zum Spulen, Mausrad zum Zoomen.',
     swipe_hint: 'Wischen für nächste Kamera', no_ptz: 'Keine PTZ-Funktionen', zoom: 'Zoom', service_failed: 'Aktion fehlgeschlagen', save_failed: 'Raster konnte nicht gespeichert werden',
   },
   en: {
     title: 'Surveillance',
     live: 'Live', playback: 'Playback', events: 'Events', cameras: 'Cameras',
-    offline: 'Offline', unavailable: 'Unavailable',
-    st_recording: 'Recording', st_idle: 'Idle', st_streaming: 'Streaming', st_detect_off: 'Detection off', st_rec_off: 'Recording off',
-    sw_detect: 'Object detection', sw_recordings: 'Recording', sw_snapshots: 'Snapshots', sw_motion: 'Motion detection',
-    sw_audio: 'Audio detection', sw_improve_contrast: 'Improve contrast', sw_ptz_autotracker: 'PTZ autotracker',
-    sw_review_alerts: 'Alerts', sw_review_detections: 'Detections', sw_birdseye: 'Birdseye', sw_enabled: 'Camera enabled',
-    sw_object_descriptions: 'Object descriptions', sw_review_descriptions: 'Review descriptions',
+    offline: 'Offline',
     layout: 'Layout', auto: 'Automatic', list: 'List', page: 'Page', patrol: 'Patrol', fullscreen: 'Fullscreen', exit_fullscreen: 'Exit fullscreen',
     toggle_sidebar: 'Camera list', toggle_alerts: 'Event panel',
     drop_here: 'Drag a camera here or pick one from the list',
     no_cameras: 'No Frigate cameras found. Is the Frigate integration installed? You can also list cameras in the card configuration.',
     recent_events: 'Events', no_events: 'No events', load_more: 'Load more', loading: 'Loading …', end_of_list: 'No more events',
-    all_cameras: 'All cameras', all_labels: 'All objects', today: 'Today', yesterday: 'Yesterday', d7: 'Last 7 days', d30: 'Last 30 days',
+    all_cameras: 'All cameras', all_labels: 'All objects', today: 'Today', yesterday: 'Yesterday', zoom_reset: 'Reset zoom', d7: 'Last 7 days', d30: 'Last 30 days',
     all_time: 'All time', favorites: 'Favorites',
     clip: 'Clip', snapshot: 'Snapshot', favorite: 'Mark as favorite', unfavorite: 'Remove favorite',
     download_snapshot: 'Download snapshot', download_clip: 'Download clip', open_timeline: 'Open in timeline',
@@ -79,8 +67,6 @@ const STR = {
     no_recording: 'No recording at this time', clip_unavailable: 'Clip unavailable', stream_error: 'Stream unavailable',
     playback_error: 'Could not load recording', pb_hint: 'Tap the timeline to play recordings',
     ptz: 'PTZ control', presets: 'Presets', zoom_in: 'Zoom in', zoom_out: 'Zoom out',
-    settings: 'Camera settings', stats: 'Statistics', camera_fps: 'Camera FPS', detection_fps: 'Detection FPS',
-    process_fps: 'Process FPS', skipped_fps: 'Skipped FPS',
     just_now: 'just now', min_ago: '{n} min ago', h_ago: '{n} h ago',
     show_group: 'Show group in grid', all: 'All', now: 'Now', back: 'Back', overview: 'Overview',
     mute: 'Mute', unmute: 'Unmute', maximize: 'Maximize', restore: 'Restore', refresh: 'Refresh',
@@ -92,7 +78,7 @@ const STR = {
     pick_entity: 'Please choose a Frigate camera in the card editor.',
     cam_missing: 'Camera not found: {id}',
     remove: 'Remove', date: 'Date', show_all: 'All', prev_day: 'Previous day', next_day: 'Next day', no_recording_short: 'No recording',
-    tl_hint: 'Blue track: recordings of {cam} (selected tile). Drag to scrub, scroll to zoom.',
+    tl_hint: 'Top: recordings of {cam} (■ = selected tile, change it by clicking a tile). Below, one track of events per camera – long thin lines are stationary objects such as parked cars. Drag to scrub, scroll to zoom.',
     swipe_hint: 'Swipe for next camera', no_ptz: 'No PTZ features', zoom: 'Zoom', service_failed: 'Action failed', save_failed: 'Could not save the grid',
   },
 };
@@ -143,7 +129,6 @@ const IC = {
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   shot: '<path d="M4 8h3.2L9 5.5h6L16.8 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
   refresh: '<path d="M21 4.5v5.5h-5.5"/><path d="M20.4 14.5a8.5 8.5 0 1 1-2-8.6L21 10"/>',
-  tune: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
   motion: '<path d="M2.5 12h3.8l2.4-6 4.6 12 2.4-6h5.8"/>',
   volOff: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   volOn: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -249,10 +234,6 @@ function evSubLabel(ev) {
   if (!s) return '';
   if (Array.isArray(s)) return s[0] || '';
   return String(s);
-}
-function dateInputValue(t) {
-  const d = new Date(t * 1000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 class Fmt {

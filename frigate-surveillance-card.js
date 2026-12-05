@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -18,18 +18,13 @@ const STR = {
   de: {
     title: 'Überwachung',
     live: 'Live', playback: 'Wiedergabe', events: 'Ereignisse', cameras: 'Kameras',
-    offline: 'Offline', unavailable: 'Nicht verfügbar',
-    st_recording: 'Aufnahme', st_idle: 'Bereit', st_streaming: 'Streamt', st_detect_off: 'Erkennung aus', st_rec_off: 'Aufnahme aus',
-    sw_detect: 'Objekterkennung', sw_recordings: 'Aufnahme', sw_snapshots: 'Schnappschüsse', sw_motion: 'Bewegungserkennung',
-    sw_audio: 'Audioerkennung', sw_improve_contrast: 'Kontrastverbesserung', sw_ptz_autotracker: 'PTZ-Autotracking',
-    sw_review_alerts: 'Warnungen', sw_review_detections: 'Erkennungen', sw_birdseye: 'Birdseye', sw_enabled: 'Kamera aktiv',
-    sw_object_descriptions: 'Objektbeschreibungen', sw_review_descriptions: 'Review-Beschreibungen',
+    offline: 'Offline',
     layout: 'Layout', auto: 'Automatisch', list: 'Liste', page: 'Seite', patrol: 'Rundgang', fullscreen: 'Vollbild', exit_fullscreen: 'Vollbild beenden',
     toggle_sidebar: 'Kameraliste', toggle_alerts: 'Ereignisleiste',
     drop_here: 'Kamera hierher ziehen oder in der Liste wählen',
     no_cameras: 'Keine Frigate-Kameras gefunden. Ist die Frigate-Integration installiert? Kameras können auch in der Kartenkonfiguration angegeben werden.',
     recent_events: 'Ereignisse', no_events: 'Keine Ereignisse', load_more: 'Mehr laden', loading: 'Lädt …', end_of_list: 'Keine weiteren Ereignisse',
-    all_cameras: 'Alle Kameras', all_labels: 'Alle Objekte', today: 'Heute', yesterday: 'Gestern', d7: 'Letzte 7 Tage', d30: 'Letzte 30 Tage',
+    all_cameras: 'Alle Kameras', all_labels: 'Alle Objekte', today: 'Heute', yesterday: 'Gestern', zoom_reset: 'Zoom zurücksetzen', d7: 'Letzte 7 Tage', d30: 'Letzte 30 Tage',
     all_time: 'Gesamter Zeitraum', favorites: 'Favoriten',
     clip: 'Clip', snapshot: 'Schnappschuss', favorite: 'Als Favorit markieren', unfavorite: 'Favorit entfernen',
     download_snapshot: 'Schnappschuss laden', download_clip: 'Clip laden', open_timeline: 'In Zeitleiste öffnen',
@@ -39,8 +34,6 @@ const STR = {
     no_recording: 'Keine Aufnahme zu diesem Zeitpunkt', clip_unavailable: 'Clip nicht verfügbar', stream_error: 'Stream nicht verfügbar',
     playback_error: 'Aufnahme konnte nicht geladen werden', pb_hint: 'Auf die Zeitleiste tippen, um Aufnahmen abzuspielen',
     ptz: 'PTZ-Steuerung', presets: 'Positionen', zoom_in: 'Heranzoomen', zoom_out: 'Herauszoomen',
-    settings: 'Kamera-Einstellungen', stats: 'Statistik', camera_fps: 'Kamera-FPS', detection_fps: 'Erkennungs-FPS',
-    process_fps: 'Verarbeitungs-FPS', skipped_fps: 'Übersprungen (FPS)',
     just_now: 'gerade eben', min_ago: 'vor {n} Min.', h_ago: 'vor {n} Std.',
     show_group: 'Gruppe im Raster anzeigen', all: 'Alle', now: 'Jetzt', back: 'Zurück', overview: 'Übersicht',
     mute: 'Ton aus', unmute: 'Ton an', maximize: 'Maximieren', restore: 'Verkleinern', refresh: 'Aktualisieren',
@@ -52,24 +45,19 @@ const STR = {
     pick_entity: 'Bitte im Karten-Editor eine Frigate-Kamera auswählen.',
     cam_missing: 'Kamera nicht gefunden: {id}',
     remove: 'Entfernen', date: 'Datum', show_all: 'Alle', prev_day: 'Vorheriger Tag', next_day: 'Nächster Tag', no_recording_short: 'Keine Aufnahme',
-    tl_hint: 'Blaue Spur: Aufnahmen von {cam} (ausgewählte Kachel). Ziehen zum Spulen, Mausrad zum Zoomen.',
+    tl_hint: 'Oben: Aufnahmen von {cam} (■ = ausgewählte Kachel, Wechsel über die Kachel). Darunter je Kamera die Ereignisse – lange dünne Linien sind stehende Objekte wie geparkte Autos. Ziehen zum Spulen, Mausrad zum Zoomen.',
     swipe_hint: 'Wischen für nächste Kamera', no_ptz: 'Keine PTZ-Funktionen', zoom: 'Zoom', service_failed: 'Aktion fehlgeschlagen', save_failed: 'Raster konnte nicht gespeichert werden',
   },
   en: {
     title: 'Surveillance',
     live: 'Live', playback: 'Playback', events: 'Events', cameras: 'Cameras',
-    offline: 'Offline', unavailable: 'Unavailable',
-    st_recording: 'Recording', st_idle: 'Idle', st_streaming: 'Streaming', st_detect_off: 'Detection off', st_rec_off: 'Recording off',
-    sw_detect: 'Object detection', sw_recordings: 'Recording', sw_snapshots: 'Snapshots', sw_motion: 'Motion detection',
-    sw_audio: 'Audio detection', sw_improve_contrast: 'Improve contrast', sw_ptz_autotracker: 'PTZ autotracker',
-    sw_review_alerts: 'Alerts', sw_review_detections: 'Detections', sw_birdseye: 'Birdseye', sw_enabled: 'Camera enabled',
-    sw_object_descriptions: 'Object descriptions', sw_review_descriptions: 'Review descriptions',
+    offline: 'Offline',
     layout: 'Layout', auto: 'Automatic', list: 'List', page: 'Page', patrol: 'Patrol', fullscreen: 'Fullscreen', exit_fullscreen: 'Exit fullscreen',
     toggle_sidebar: 'Camera list', toggle_alerts: 'Event panel',
     drop_here: 'Drag a camera here or pick one from the list',
     no_cameras: 'No Frigate cameras found. Is the Frigate integration installed? You can also list cameras in the card configuration.',
     recent_events: 'Events', no_events: 'No events', load_more: 'Load more', loading: 'Loading …', end_of_list: 'No more events',
-    all_cameras: 'All cameras', all_labels: 'All objects', today: 'Today', yesterday: 'Yesterday', d7: 'Last 7 days', d30: 'Last 30 days',
+    all_cameras: 'All cameras', all_labels: 'All objects', today: 'Today', yesterday: 'Yesterday', zoom_reset: 'Reset zoom', d7: 'Last 7 days', d30: 'Last 30 days',
     all_time: 'All time', favorites: 'Favorites',
     clip: 'Clip', snapshot: 'Snapshot', favorite: 'Mark as favorite', unfavorite: 'Remove favorite',
     download_snapshot: 'Download snapshot', download_clip: 'Download clip', open_timeline: 'Open in timeline',
@@ -79,8 +67,6 @@ const STR = {
     no_recording: 'No recording at this time', clip_unavailable: 'Clip unavailable', stream_error: 'Stream unavailable',
     playback_error: 'Could not load recording', pb_hint: 'Tap the timeline to play recordings',
     ptz: 'PTZ control', presets: 'Presets', zoom_in: 'Zoom in', zoom_out: 'Zoom out',
-    settings: 'Camera settings', stats: 'Statistics', camera_fps: 'Camera FPS', detection_fps: 'Detection FPS',
-    process_fps: 'Process FPS', skipped_fps: 'Skipped FPS',
     just_now: 'just now', min_ago: '{n} min ago', h_ago: '{n} h ago',
     show_group: 'Show group in grid', all: 'All', now: 'Now', back: 'Back', overview: 'Overview',
     mute: 'Mute', unmute: 'Unmute', maximize: 'Maximize', restore: 'Restore', refresh: 'Refresh',
@@ -92,7 +78,7 @@ const STR = {
     pick_entity: 'Please choose a Frigate camera in the card editor.',
     cam_missing: 'Camera not found: {id}',
     remove: 'Remove', date: 'Date', show_all: 'All', prev_day: 'Previous day', next_day: 'Next day', no_recording_short: 'No recording',
-    tl_hint: 'Blue track: recordings of {cam} (selected tile). Drag to scrub, scroll to zoom.',
+    tl_hint: 'Top: recordings of {cam} (■ = selected tile, change it by clicking a tile). Below, one track of events per camera – long thin lines are stationary objects such as parked cars. Drag to scrub, scroll to zoom.',
     swipe_hint: 'Swipe for next camera', no_ptz: 'No PTZ features', zoom: 'Zoom', service_failed: 'Action failed', save_failed: 'Could not save the grid',
   },
 };
@@ -143,7 +129,6 @@ const IC = {
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   shot: '<path d="M4 8h3.2L9 5.5h6L16.8 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
   refresh: '<path d="M21 4.5v5.5h-5.5"/><path d="M20.4 14.5a8.5 8.5 0 1 1-2-8.6L21 10"/>',
-  tune: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
   motion: '<path d="M2.5 12h3.8l2.4-6 4.6 12 2.4-6h5.8"/>',
   volOff: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   volOn: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -249,10 +234,6 @@ function evSubLabel(ev) {
   if (!s) return '';
   if (Array.isArray(s)) return s[0] || '';
   return String(s);
-}
-function dateInputValue(t) {
-  const d = new Date(t * 1000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 class Fmt {
@@ -407,9 +388,6 @@ class FrigateApi {
 /* ------------------------------------------------------------------ */
 /*  Kameramodell                                                       */
 /* ------------------------------------------------------------------ */
-const SWITCH_ORDER = ['enabled', 'detect', 'recordings', 'snapshots', 'motion', 'audio', 'review_alerts', 'review_detections',
-  'improve_contrast', 'ptz_autotracker', 'birdseye', 'object_descriptions', 'review_descriptions'];
-
 function isFrigateCamera(hass, id) {
   if (!id.startsWith('camera.')) return false;
   const reg = hass.entities?.[id];
@@ -426,7 +404,7 @@ function relatedEntities(hass, camId) {
   for (const id of Object.keys(hass.states)) {
     if (id === camId) continue;
     const dom = id.split('.')[0];
-    if (dom !== 'switch' && dom !== 'binary_sensor' && dom !== 'sensor') continue;
+    if (dom !== 'switch' && dom !== 'binary_sensor') continue;
     if (devId) {
       if (reg[id]?.device_id !== devId) continue;
     } else if (!objId(id).startsWith(prefix)) continue;
@@ -458,10 +436,9 @@ function buildCamera(hass, conf, defaults, t) {
     instance: inst,
     provider: conf.live_provider || defaults.live_provider || 'auto',
     stream: conf.go2rtc_stream || frigate,
-    switches: [],
+    swRec: null,
     motion: null,
     occupancy: [],
-    stats: {},
     ptz: undefined,
   };
   const related = relatedEntities(hass, id);
@@ -469,8 +446,8 @@ function buildCamera(hass, conf, defaults, t) {
     const dom = eid.split('.')[0];
     const o = objId(eid);
     if (dom === 'switch') {
-      const key = hass.entities?.[eid]?.translation_key || entityKey(eid, camObj);
-      cam.switches.push({ id: eid, key });
+      // Nur der Aufnahme-Schalter zählt (REC-Anzeige); die übrigen Frigate-Schalter bleiben in Frigate
+      if ((hass.entities?.[eid]?.translation_key || entityKey(eid, camObj)) === 'recordings') cam.swRec = eid;
     } else if (dom === 'binary_sensor') {
       if (o.endsWith('_motion')) cam.motion = eid;
       else if (o.endsWith('_occupancy')) {
@@ -479,25 +456,18 @@ function buildCamera(hass, conf, defaults, t) {
         const countId = `sensor.${o.slice(0, -'_occupancy'.length)}_count`;
         cam.occupancy.push({ id: eid, label, count: hass.states[countId] ? countId : null });
       }
-    } else if (dom === 'sensor') {
-      for (const k of ['camera_fps', 'detection_fps', 'process_fps', 'skipped_fps']) if (o.endsWith('_' + k)) cam.stats[k] = eid;
     }
   }
-  cam.switches.sort((a, b) => {
-    const ia = SWITCH_ORDER.indexOf(a.key), ib = SWITCH_ORDER.indexOf(b.key);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.id.localeCompare(b.id);
-  });
-  cam.swRec = cam.switches.find((s) => s.key === 'recordings')?.id || null;
-  cam.swDetect = cam.switches.find((s) => s.key === 'detect')?.id || null;
   return cam;
 }
 
-/** Aktueller Zustand einer Kamera: offline, Aufnahme, Erkennung, Bewegung, erkannte Objekte. */
+/** Aktueller Zustand einer Kamera: offline, Aufnahme, Bewegung, erkannte Objekte. */
 function cameraStatus(hass, cam) {
   const so = hass.states[cam.id];
   const offline = !so || so.state === 'unavailable';
-  const rec = cam.swRec ? hass.states[cam.swRec]?.state === 'on' : so?.state === 'recording';
-  const detect = cam.swDetect ? hass.states[cam.swDetect]?.state === 'on' : true;
+  // Schalter, die „nicht verfügbar“ sind (z. B. ohne MQTT-Verbindung), sagen nichts aus
+  const sw = (id) => { const v = id ? hass.states[id]?.state : null; return v === 'on' || v === 'off' ? v === 'on' : null; };
+  const rec = sw(cam.swRec) ?? so?.state === 'recording';
   const motion = cam.motion ? hass.states[cam.motion]?.state === 'on' : false;
   const objects = [];
   for (const o of cam.occupancy) {
@@ -505,17 +475,9 @@ function cameraStatus(hass, cam) {
     const n = o.count ? parseInt(hass.states[o.count]?.state, 10) : 1;
     objects.push({ label: o.label, n: isFinite(n) && n > 0 ? n : 1 });
   }
-  return { offline, rec, detect, motion, objects };
+  return { offline, rec, motion, objects };
 }
 
-function switchLabel(hass, sw, cam, t) {
-  const k = 'sw_' + sw.key;
-  const tr = t(k);
-  if (tr !== k) return tr;
-  let n = hass.states[sw.id]?.attributes?.friendly_name || sw.key;
-  if (n.toLowerCase().startsWith(cam.name.toLowerCase())) n = n.slice(cam.name.length).trim();
-  return n || sw.key;
-}
 
 /* ------------------------------------------------------------------ */
 /*  MSE-Player (go2rtc über den Frigate-Integrations-Proxy)            */
@@ -872,9 +834,11 @@ if (!customElements.get(LIVE_TAG)) customElements.define(LIVE_TAG, FscLiveView);
 /*  Aufnahme-Player (HLS über hls.js/nativ, MP4 als Rückfallebene)     */
 /* ------------------------------------------------------------------ */
 class RecPlayer {
-  constructor(video, card) {
+  /** hlsOpts: zusätzliche hls.js-Einstellungen (z. B. kleiner Puffer für die Vorschau) */
+  constructor(video, card, hlsOpts) {
     this.video = video;
     this.card = card;
+    this.hlsOpts = hlsOpts || {};
     this.hls = null;
     this.token = 0;
   }
@@ -935,7 +899,7 @@ class RecPlayer {
   _hlsjs(Hls, url, offset, token) {
     const v = this.video;
     return new Promise((resolve, reject) => {
-      const hls = new Hls({ startPosition: offset, maxBufferLength: 30, backBufferLength: 60, enableWorker: true });
+      const hls = new Hls({ startPosition: offset, maxBufferLength: 30, backBufferLength: 60, enableWorker: true, ...this.hlsOpts });
       this.hls = hls;
       let ready = false;
       const to = setTimeout(() => { if (!ready) { reject(new Error('timeout')); this._destroyHls(); } }, 45000);
@@ -1273,11 +1237,20 @@ class ClipPlayer {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Zeitleiste (Canvas) – feste Mittel-Markierung, darunter wird       */
-/*  gespult: Ziehen/Wischen verschiebt die Zeit, Loslassen springt.    */
+/*  Zeitleiste (Canvas) – feste Markierung, darunter wird gespult:      */
+/*  Ziehen/Wischen verschiebt die Zeit, Loslassen springt.              */
+/*  Oben die Aufnahmen der ausgewählten Kamera, darunter je Kamera     */
+/*  eine Spur mit ihren Ereignissen.                                   */
 /* ------------------------------------------------------------------ */
 const TL_MIN_SPAN = 120;
 const TL_MAX_SPAN = 3 * 86400;
+const TL_LIVE_POS = 0.9;   // Live sitzt „Jetzt“ rechts, damit die Leiste Vergangenes zeigt
+const TL_LONG_EV = 120;    // Ereignisse ab 2 min (z. B. geparkte Autos): Beginn als Block, Rest als dünne Linie
+const TL_HEAD = 45;        // Länge des Blocks bei langen Ereignissen (s)
+const TL_RULER = 22;
+const TL_REC_Y = 27, TL_REC_H = 12;
+const TL_LANE_Y = 45, TL_LANE_H = 14;
+const TL_FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 
 class Timeline {
   constructor(host, opts) {
@@ -1289,12 +1262,17 @@ class Timeline {
     this.ctx = this.canvas.getContext('2d');
     this.center = nowS();
     this.span = 6 * 3600;
+    this.pos = TL_LIVE_POS;      // Lage der Markierung (0 = links, 1 = rechts)
+    this._pos = TL_LIVE_POS;     // Ziel, dorthin wird weich geschoben
     this.playhead = null;
     this.live = true;
-    this.data = { ranges: [], motion: [], events: [] };
+    this.data = { ranges: [], motion: [], events: [], lanes: [], recName: '' };
     this.hoverX = null;
+    this.hoverY = null;
     this.ptrs = new Map();
     this.hits = [];
+    this.laneHits = [];
+    this.x0 = 0;
     this.scrubbing = false;
     this.w = 300;
     this.h = 90;
@@ -1304,8 +1282,9 @@ class Timeline {
     this.readColors();
   }
 
-  get start() { return this.center - this.span / 2; }
-  get end() { return this.center + this.span / 2; }
+  get start() { return this.center - this.span * this.pos; }
+  get end() { return this.start + this.span; }
+  get tw() { return Math.max(10, this.w - this.x0); }
   get dragging() { return this.ptrs.size > 0 || this.scrubbing; }
 
   destroy() { this._ro.disconnect(); cancelAnimationFrame(this._raf); }
@@ -1320,7 +1299,8 @@ class Timeline {
       grid: v('--fsc-tl-grid', 'rgba(255,255,255,0.06)'),
       track: v('--fsc-tl-track', 'rgba(255,255,255,0.05)'),
       rec: v('--fsc-tl-rec', 'rgba(43,140,255,0.55)'),
-      motion: v('--fsc-motion', '#ffa940'),
+      // Bewegung neutral, damit sie nicht mit den Objektfarben (Auto = Orange) verwechselt wird
+      motion: v('--fsc-tl-motion', v('--fsc-muted', '#8a929c')),
       accent: v('--fsc-accent', '#2b8cff'),
       now: v('--fsc-rec', '#ff4d4f'),
       future: v('--fsc-tl-future', 'rgba(0,0,0,0.32)'),
@@ -1338,11 +1318,21 @@ class Timeline {
     this.canvas.style.width = this.w + 'px';
     this.canvas.style.height = this.h + 'px';
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this._gutter();
     this._drawNow();
   }
 
-  xAt(t) { return ((t - this.start) / this.span) * this.w; }
-  timeAt(x) { return this.start + (x / this.w) * this.span; }
+  /** Breite der Namensspalte links, passend zu den Kameranamen. */
+  _gutter() {
+    const names = [this.data.recName ? this.opts.t('recording') : '', ...this.data.lanes.map((l) => l.name)].filter(Boolean);
+    if (!names.length) { this.x0 = 0; return; }
+    this.ctx.font = `11px ${TL_FONT}`;
+    const mw = Math.max(...names.map((n) => this.ctx.measureText(n).width));
+    this.x0 = Math.round(clamp(mw + 28, 52, Math.min(150, this.w * 0.26)));
+  }
+
+  xAt(t) { return this.x0 + ((t - this.start) / this.span) * this.tw; }
+  timeAt(x) { return this.start + ((x - this.x0) / this.tw) * this.span; }
 
   _emitView() {
     clearTimeout(this._viewT);
@@ -1362,15 +1352,34 @@ class Timeline {
   /** Zeigt einen Tag komplett, ohne die Wiedergabe zu verändern. */
   showRange(s, e) {
     this.span = clamp(e - s, TL_MIN_SPAN, TL_MAX_SPAN);
-    this._setCenter((s + e) / 2);
+    this.pos = this._pos;
     this._detached = true;
+    this._setCenter(s + this.span * this.pos);
     this.opts.onZoom?.(this.span);
   }
-  setData(d) { this.data = d; this.draw(); }
-  /** Abspielposition setzen. Die Zeitleiste zentriert sich darauf, solange niemand zieht. */
+  /** d: { ranges, motion, events: [{ s, e, label, color, cam }], lanes: [{ id, name, sel }], recName } */
+  setData(d) {
+    this.data = { ranges: [], motion: [], events: [], lanes: [], recName: '', ...d };
+    // Höhe wächst mit der Zahl der Kameraspuren
+    const n = Math.max(1, this.data.lanes.length);
+    const hh = Math.round(clamp(TL_LANE_Y + n * TL_LANE_H + 5, 84, 170));
+    if (hh !== this._hh) {
+      this._hh = hh;
+      this.host.style.height = hh + 'px';
+    }
+    this._gutter();
+    this.draw();
+  }
+  /** Abspielposition setzen. Die Zeitleiste folgt ihr, solange niemand zieht. */
   setPlayhead(t, live) {
     this.playhead = t;
     this.live = !!live;
+    const target = this.live ? TL_LIVE_POS : 0.5;
+    if (!this.dragging && target !== this._pos) {
+      this._pos = target;
+      this._posFrom = this.pos;
+      this._posT0 = performance.now();
+    }
     if (!this.dragging && !this._detached) {
       const c = live ? nowS() : t;
       if (Math.abs(c - this.center) > this.span * 0.002) {
@@ -1388,28 +1397,125 @@ class Timeline {
     this._raf = requestAnimationFrame(() => { this._raf = null; this._drawNow(); });
   }
 
+  /** Ereignisse je Spur: nahe beieinander liegende werden zu einem Block zusammengefasst. */
+  _layout(now, lh, bh) {
+    const lanes = this.data.lanes;
+    const idx = new Map(lanes.map((l, i) => [l.id, i]));
+    const groups = lanes.map(() => []);
+    const tails = lanes.map(() => []);
+    const start = this.start, end = this.end;
+    for (const ev of this.data.events) {
+      const i = idx.get(ev.cam);
+      if (i == null) continue;
+      const e = ev.e ?? now;
+      if (e < start || ev.s > end) continue;
+      const head = e - ev.s > TL_LONG_EV ? ev.s + TL_HEAD : e;
+      const x1 = this.xAt(ev.s);
+      const x2 = Math.max(x1 + 4, this.xAt(head));
+      if (e > head) tails[i].push([x2, this.xAt(e), labelColor(ev.label)]);
+      const g = groups[i];
+      const last = g[g.length - 1];
+      if (last && x1 <= last.x2 + 3) {
+        last.x2 = Math.max(last.x2, x2);
+        last.e = Math.max(last.e, e);
+        last.open = last.open || ev.e == null;
+        last.evs.push(ev);
+      } else g.push({ x1, x2, s: ev.s, e, open: ev.e == null, evs: [ev], cam: ev.cam });
+    }
+    const hits = [];
+    groups.forEach((g, i) => {
+      const y = TL_LANE_Y + i * lh;
+      for (const b of g) {
+        const counts = new Map();
+        for (const ev of b.evs) counts.set(ev.label, (counts.get(ev.label) || 0) + 1);
+        // Personen zuerst, sonst nach Häufigkeit
+        b.labels = [...counts].sort((p, q) => (q[0] === 'person') - (p[0] === 'person') || q[1] - p[1]);
+        b.y = y + (lh - bh) / 2;
+        hits.push({ x1: b.x1 - 2, x2: b.x2 + 2, y1: y, y2: y + lh, b, lane: lanes[i] });
+      }
+    });
+    return { groups, tails, hits };
+  }
+
+  _desc(b, lane) {
+    const f = this.opts.fmt;
+    const time = b.open ? `${f.hm(b.s)}–…` : b.e - b.s < 90 ? f.hms(b.s) : `${f.hm(b.s)}–${f.hm(b.e)}`;
+    const what = b.labels.map(([l, n]) => (n > 1 ? `${n}× ` : '') + (this.opts.label ? this.opts.label(l) : l)).join(', ');
+    return [time, lane?.name, what].filter(Boolean).join(' · ');
+  }
+
   _drawNow() {
     const { ctx, w, h, c } = this;
     if (!c) return;
+    // Markierung weich verschieben (Live rechts, Wiedergabe in der Mitte) – zeitbasiert,
+    // damit sie auch bei gedrosselten Animationsbildern (Hintergrund-Tab) rechtzeitig ankommt
+    if (this.pos !== this._pos) {
+      const k = Math.min(1, (performance.now() - (this._posT0 || 0)) / 350);
+      this.pos = k >= 1 ? this._pos : this._posFrom + (this._pos - this._posFrom) * (1 - (1 - k) ** 3);
+      if (k >= 1) this._emitView(); else this.draw();
+    }
     const now = nowS();
+    const x0 = this.x0, tw = this.tw;
     const span = this.span;
-    const spp = span / w;
+    const spp = span / tw;
     const start = this.start, end = this.end;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = c.bg;
     ctx.fillRect(0, 0, w, h);
 
-    const RULER = 22;
-    const recY = RULER + 6, recH = 14;
-    const evY = recY + recH + 6;
-    const evH = 7, evGap = 3;
-    const maxRows = Math.max(1, Math.floor((h - evY - 3) / (evH + evGap)));
+    const lanes = this.data.lanes;
+    const lh = clamp((h - TL_LANE_Y - 4) / Math.max(1, lanes.length), 6, 16);
+    const bh = clamp(Math.round(lh - 5), 3, 10);
+    const { groups, tails, hits } = this._layout(now, lh, bh);
+    this.hits = hits;
+    const hx = this.hoverX, hy = this.hoverY;
+    const hovering = hx != null && !this.dragging;
+    const hov = hovering && hx >= x0 ? hits.find((hb) => hx >= hb.x1 && hx <= hb.x2 && hy >= hb.y1 && hy <= hb.y2) : null;
+
+    // Namensspalte (nur Beschriftung, nicht anklickbar). Das blaue Feld
+    // verbindet die Zeile „Aufnahme“ mit der Kamera, deren Aufnahmen oben zu
+    // sehen sind (= ausgewählte Kachel).
+    this.laneHits = lanes.map((l, i) => ({ y1: TL_LANE_Y + i * lh, y2: TL_LANE_Y + (i + 1) * lh, id: l.id }));
+    if (x0 > 0) {
+      ctx.fillStyle = c.track;
+      ctx.fillRect(0, 0, x0, h);
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(x0 - 1, 0, 1, h);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const swatch = (cy, s) => {
+        ctx.fillStyle = c.rec;
+        this._rr(11 - s / 2, cy - s / 2, s, s, 2);
+        ctx.fill();
+      };
+      const recY = TL_REC_Y + TL_REC_H / 2;
+      if (this.data.recName) {
+        swatch(recY, 8);
+        ctx.fillStyle = c.text;
+        ctx.font = `10.5px ${TL_FONT}`;
+        ctx.fillText(this._fit(this.opts.t('recording'), x0 - 26), 20, recY + 0.5);
+      }
+      const fs = lh >= 12 ? 11 : lh >= 9 ? 9.5 : 0;
+      ctx.font = `${fs || 9}px ${TL_FONT}`;
+      lanes.forEach((l, i) => {
+        const cy = TL_LANE_Y + i * lh + lh / 2;
+        if (l.sel) swatch(cy, clamp(Math.round(lh - 6), 4, 8));
+        if (!fs) return;
+        ctx.fillStyle = c.text;
+        ctx.fillText(this._fit(l.name, x0 - 26), 20, cy + 0.5);
+      });
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, 0, w - x0, h);
+    ctx.clip();
 
     // Zukunft abdunkeln
     const xNow = this.xAt(now);
     if (xNow < w) {
       ctx.fillStyle = c.future;
-      ctx.fillRect(Math.max(0, xNow), 0, w - Math.max(0, xNow), h);
+      ctx.fillRect(Math.max(x0, xNow), 0, w - Math.max(x0, xNow), h);
     }
 
     // Raster & Beschriftung
@@ -1418,14 +1524,14 @@ class Timeline {
     let minor = null;
     for (const d of [6, 5, 4, 3, 2]) if (step % d === 0 && step / d / spp >= 9) { minor = step / d; break; }
     const base = dayStart(start);
+    ctx.lineWidth = 1;
     if (minor) {
       ctx.strokeStyle = c.grid;
-      ctx.lineWidth = 1;
       ctx.beginPath();
       for (let t = base + Math.floor((start - base) / minor) * minor; t <= end; t += minor) {
         const x = Math.round(this.xAt(t)) + 0.5;
-        ctx.moveTo(x, RULER - 4);
-        ctx.lineTo(x, RULER);
+        ctx.moveTo(x, TL_RULER - 4);
+        ctx.lineTo(x, TL_RULER);
       }
       ctx.stroke();
     }
@@ -1433,111 +1539,147 @@ class Timeline {
     ctx.textAlign = 'center';
     for (let t = base + Math.floor((start - base) / step) * step; t <= end + step; t += step) {
       const x = Math.round(this.xAt(t)) + 0.5;
-      if (x < -60 || x > w + 60) continue;
+      if (x < x0 - 60 || x > w + 60) continue;
       const midnight = Math.abs(t - dayStart(t + 1)) < 1;
       ctx.strokeStyle = midnight ? 'rgba(255,255,255,0.22)' : c.grid;
       ctx.beginPath();
-      ctx.moveTo(x, midnight ? 0 : RULER - 7);
+      ctx.moveTo(x, midnight ? 0 : TL_RULER - 7);
       ctx.lineTo(x, h);
       ctx.stroke();
+      if (x < x0 + 18) continue;
       ctx.fillStyle = midnight ? c.strong : c.text;
-      ctx.font = (midnight ? '600 ' : '') + '11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-      ctx.fillText(midnight ? this.opts.fmt.dayShort(t) : this.opts.fmt.hm(t), x, RULER / 2 - 1);
+      ctx.font = `${midnight ? '600 ' : ''}11px ${TL_FONT}`;
+      ctx.fillText(midnight ? this.opts.fmt.dayShort(t) : this.opts.fmt.hm(t), x, TL_RULER / 2 - 1);
     }
 
-    // Aufnahmespur (ausgewählte Kamera)
+    // Aufnahmespur (ausgewählte Kamera), unten darin ein schmaler Streifen für Bewegung
     ctx.fillStyle = c.track;
-    this._rr(0, recY, w, recH, 3);
+    this._rr(x0 + 2, TL_REC_Y, w - x0 - 2, TL_REC_H, 3);
     ctx.fill();
     ctx.fillStyle = c.rec;
     for (const [s, e] of this.data.ranges) {
       if (e < start || s > end) continue;
       const x1 = this.xAt(s), x2 = this.xAt(e);
-      ctx.fillRect(x1, recY, Math.max(1, x2 - x1), recH);
+      ctx.fillRect(x1, TL_REC_Y, Math.max(1, x2 - x1), TL_REC_H);
     }
     ctx.fillStyle = c.motion;
     for (const [s, e] of this.data.motion) {
       if (e < start || s > end) continue;
       const x1 = this.xAt(s), x2 = this.xAt(e);
-      ctx.fillRect(x1, recY + recH - 4, Math.max(1, x2 - x1), 4);
+      ctx.fillRect(x1, TL_REC_Y + TL_REC_H - 3, Math.max(1, x2 - x1), 3);
     }
 
-    // Ereignisse aller Kameras im Raster (gestapelt)
-    this.hits = [];
-    const rowEnd = [];
-    for (const ev of this.data.events) {
-      const e = ev.e ?? now;
-      if (e < start || ev.s > end) continue;
-      const x1 = this.xAt(ev.s);
-      const x2 = Math.max(x1 + 5, this.xAt(e));
-      let row = rowEnd.findIndex((re) => re < x1 - 2);
-      if (row < 0) row = rowEnd.length < maxRows ? rowEnd.length : maxRows - 1;
-      rowEnd[row] = Math.max(rowEnd[row] ?? -Infinity, x2);
-      const y = evY + row * (evH + evGap);
-      ctx.fillStyle = ev.color;
-      this._rr(x1, y, x2 - x1, evH, 2.5);
+    // Kameraspuren mit Ereignissen
+    groups.forEach((g, i) => {
+      const y = TL_LANE_Y + i * lh;
+      const by = y + (lh - bh) / 2;
+      ctx.fillStyle = c.track;
+      this._rr(x0 + 2, by, w - x0 - 2, bh, 2.5);
       ctx.fill();
-      this.hits.push({ x1: x1 - 3, x2: x2 + 3, y1: y - 2, y2: y + evH + 2, ev });
-    }
+      // Lange Ereignisse: nach dem Beginn nur noch eine dünne, blasse Linie
+      ctx.globalAlpha = 0.45;
+      for (const [a, b, col] of tails[i]) {
+        ctx.fillStyle = col;
+        ctx.fillRect(a, by + bh / 2 - 1, Math.max(1, b - a), 2);
+      }
+      ctx.globalAlpha = 1;
+      for (const b of g) {
+        const cols = b.labels.slice(0, 3).map(([l]) => labelColor(l));
+        this._rr(b.x1, by, b.x2 - b.x1, bh, 2.5);
+        if (cols.length === 1) {
+          ctx.fillStyle = cols[0];
+          ctx.fill();
+        } else {
+          // Mehrere Objektarten: farbige Streifen übereinander
+          ctx.save();
+          ctx.clip();
+          const sh = bh / cols.length;
+          cols.forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(b.x1, by + k * sh, b.x2 - b.x1, sh + 0.5); });
+          ctx.restore();
+        }
+        if (hov?.b === b) {
+          ctx.strokeStyle = c.strong;
+          this._rr(b.x1 - 1, by - 1, b.x2 - b.x1 + 2, bh + 2, 3);
+          ctx.stroke();
+        }
+      }
+    });
 
     // Jetzt-Linie
-    if (xNow >= 0 && xNow <= w) {
+    if (xNow >= x0 && xNow <= w) {
       ctx.strokeStyle = c.now;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.moveTo(Math.round(xNow) + 0.5, RULER);
+      ctx.moveTo(Math.round(xNow) + 0.5, TL_RULER);
       ctx.lineTo(Math.round(xNow) + 0.5, h);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
     // Mauszeiger
-    const cx = w / 2;
-    const showHover = this.hoverX != null && !this.dragging && Math.abs(this.hoverX - cx) > 60;
+    const cx = x0 + this.pos * tw;
+    const showHover = hovering && !hov && hx > x0 && Math.abs(hx - cx) > 60;
     if (showHover) {
-      const x = Math.round(this.hoverX) + 0.5;
+      const x = Math.round(hx) + 0.5;
       ctx.strokeStyle = 'rgba(255,255,255,0.3)';
       ctx.beginPath();
-      ctx.moveTo(x, RULER);
+      ctx.moveTo(x, TL_RULER);
       ctx.lineTo(x, h);
       ctx.stroke();
-      this._bubble(this.hoverX, this.opts.fmt.hms(this.timeAt(this.hoverX)), 'rgba(20,22,26,0.92)', c.strong);
     }
 
-    // Feste Mittel-Markierung = angezeigte Zeit
+    // Markierung = angezeigte Zeit
     ctx.strokeStyle = c.accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx, RULER);
+    ctx.moveTo(cx, TL_RULER);
     ctx.lineTo(cx, h);
     ctx.stroke();
     ctx.lineWidth = 1;
     ctx.fillStyle = c.accent;
     ctx.beginPath();
-    ctx.moveTo(cx - 6, RULER);
-    ctx.lineTo(cx + 6, RULER);
-    ctx.lineTo(cx, RULER + 7);
+    ctx.moveTo(cx - 6, TL_RULER);
+    ctx.lineTo(cx + 6, TL_RULER);
+    ctx.lineTo(cx, TL_RULER + 7);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+
     let label;
     if (this.dragging || this._detached) {
-      const t = this.center;
+      const t = this.timeAt(cx);
       label = dayStart(t) === dayStart(now) ? this.opts.fmt.hms(t) : `${this.opts.fmt.dm(t)} ${this.opts.fmt.hms(t)}`;
     } else if (this.live) label = this.opts.t('live_now');
     else label = this.opts.fmt.hms(this.playhead ?? this.center);
     this._bubble(cx, label, this.live && !this.dragging && !this._detached ? c.now : c.accent, '#fff');
+    if (hov) this._bubble(hx, this._desc(hov.b, hov.lane), 'rgba(20,22,26,0.95)', c.strong);
+    else if (showHover) this._bubble(hx, this.opts.fmt.hms(this.timeAt(hx)), 'rgba(20,22,26,0.92)', c.strong);
+
+    const cur = hov ? 'pointer' : '';
+    if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
+  }
+
+  /** Kürzt einen Text mit „…“ auf die angegebene Breite (aktuelle Schrift). */
+  _fit(text, maxW) {
+    const ctx = this.ctx;
+    text = String(text || '');
+    if (ctx.measureText(text).width <= maxW) return text;
+    let s = text;
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
   }
 
   _bubble(x, text, bg, fg) {
     const { ctx, w } = this;
-    ctx.font = '600 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.font = `600 11px ${TL_FONT}`;
     const tw = ctx.measureText(text).width + 12;
-    const bx = clamp(x - tw / 2, 1, w - tw - 1);
+    const bx = clamp(x - tw / 2, this.x0 + 1, w - tw - 1);
     ctx.fillStyle = bg;
     this._rr(bx, 2, tw, 17, 4);
     ctx.fill();
     ctx.fillStyle = fg;
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + tw / 2, 10.5);
   }
 
@@ -1558,9 +1700,24 @@ class Timeline {
     this.opts.onSeek?.(t, ev);
   }
 
+  /** Meldet der Karte, welche Stelle die Maus gerade zeigt (für das Vorschaubild). */
+  _hover(info) { this.opts.onHover?.(info); }
+
+  _hoverInfo(p) {
+    if (p.x < this.x0) return null;
+    const hit = this.hits.find((hb) => p.x >= hb.x1 && p.x <= hb.x2 && p.y >= hb.y1 && p.y <= hb.y2);
+    // Über einem Ereignis: dessen Beginn zeigen
+    if (hit) return { x: p.x, t: hit.b.s + 1, cam: hit.b.cam };
+    const t = this.timeAt(p.x);
+    if (t > nowS()) return null;
+    const lane = this.laneHits.find((l) => p.y >= l.y1 && p.y < l.y2);
+    return { x: p.x, t, cam: lane?.id || null };
+  }
+
   _click(x, y) {
+    if (x < this.x0) return;
     const hit = this.hits.find((hb) => x >= hb.x1 && x <= hb.x2 && y >= hb.y1 && y <= hb.y2);
-    if (hit) this._seek(hit.ev.s - 2, hit.ev);
+    if (hit) this._seek(hit.b.s - 2, { cam: hit.b.cam });
     else this._seek(this.timeAt(x), null);
   }
 
@@ -1572,7 +1729,7 @@ class Timeline {
       const p = pos(e);
       this.ptrs.set(e.pointerId, p);
       if (this.ptrs.size === 1) {
-        this.drag = { x0: p.x, c0: this.center, moved: false };
+        this.drag = { x0: p.x, c0: this.center, moved: false, mouse: e.pointerType === 'mouse' };
       } else if (this.ptrs.size === 2) {
         const [a, b] = [...this.ptrs.values()];
         this.pinch = { d0: Math.max(10, Math.abs(a.x - b.x)), s0: this.span };
@@ -1593,12 +1750,16 @@ class Timeline {
         const dx = p.x - this.drag.x0;
         if (Math.abs(dx) > 5) this.drag.moved = true;
         if (this.drag.moved) {
-          this._setCenter(this.drag.c0 - (dx / this.w) * this.span);
+          this._setCenter(this.drag.c0 - (dx / this.tw) * this.span);
           this.opts.onScrub?.(this.center);
+          // Beim Ziehen mit der Maus zeigt die Vorschau das Bild an der Markierung
+          if (this.drag.mouse) this._hover({ x: this.x0 + this.pos * this.tw, t: this.center, cam: null });
         }
       } else if (e.pointerType === 'mouse') {
         this.hoverX = p.x;
+        this.hoverY = p.y;
         this.draw();
+        this._hover(this._hoverInfo(p));
       }
     });
     const up = (e) => {
@@ -1612,21 +1773,23 @@ class Timeline {
         if (d.moved) this._seek(this.center, null);
         else this._click(p.x, p.y);
       }
+      if (d?.moved) this._hover(null);
       this.draw();
     };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
-    cv.addEventListener('pointerleave', () => { this.hoverX = null; this.draw(); });
+    cv.addEventListener('pointerleave', () => { this.hoverX = null; this.hoverY = null; this.draw(); this._hover(null); });
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
         // horizontal: spulen
         const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         this.scrubbing = true;
-        this._setCenter(this.center + (dx / this.w) * this.span);
+        this._setCenter(this.center + (dx / this.tw) * this.span);
         this.opts.onScrub?.(this.center);
+        this._hover({ x: this.x0 + this.pos * this.tw, t: this.center, cam: null });
         clearTimeout(this._scrubT);
-        this._scrubT = setTimeout(() => { this.scrubbing = false; this._seek(this.center, null); }, 450);
+        this._scrubT = setTimeout(() => { this.scrubbing = false; this._seek(this.center, null); this._hover(null); }, 450);
       } else {
         this.setSpan(this.span * Math.exp(e.deltaY * 0.0018));
       }
@@ -1774,9 +1937,6 @@ select, input[type=date] {
 @keyframes blink { 50% { opacity: .25; } }
 .empty { padding: 30px 16px; text-align: center; color: var(--fsc-muted); font-size: 13px; }
 .day-h { padding: 14px 4px 6px; font-size: 12px; font-weight: 600; color: var(--fsc-muted); text-transform: uppercase; letter-spacing: .05em; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fsc-ok); flex: none; display: inline-block; }
-.dot.off { background: #666; }
-.dot.rec { background: var(--fsc-rec); }
 
 /* ---------- Raster ---------- */
 .grid-wrap { flex: 1; min-height: 0; padding: 6px; overflow: hidden; position: relative; }
@@ -1796,7 +1956,17 @@ select, input[type=date] {
 .grid.editing .tile.sel::after { border-color: var(--fsc-accent); }
 .tile.empty { display: grid; place-items: center; color: #555; background: repeating-linear-gradient(45deg, #0b0d10, #0b0d10 10px, #0e1115 10px, #0e1115 20px); }
 .tile.empty .hint { font-size: 12px; text-align: center; padding: 10px; max-width: 240px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.tile .media { position: absolute; inset: 0; }
+.tile .media { position: absolute; inset: 0; transform-origin: 0 0; }
+.tile.zoomed { cursor: grab; touch-action: none; }
+.tile.zoomed.panning { cursor: grabbing; }
+.tile.zoomed .media { will-change: transform; }
+.t-zoom {
+  position: absolute; left: 6px; bottom: 6px; z-index: 3; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 6px 0 9px;
+  border: 0; border-radius: 13px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  cursor: pointer; backdrop-filter: blur(4px);
+}
+.t-zoom:hover { background: rgba(0,0,0,.85); }
+.t-zoom .i { width: 14px; height: 14px; opacity: .85; }
 .tile.empty .media { position: static; }
 .t-top {
   position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px 14px;
@@ -1877,8 +2047,58 @@ fsc-live-view.loading .lv-spin { display: block; }
 .ctrl .play .i { width: 20px; height: 20px; }
 .ctrl .date { gap: 4px; }
 .ctrl .maxnav { gap: 4px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--fsc-border); }
-.tdwrap { position: relative; display: flex; }
-.tdpick { display: none; }
+.tdwrap { position: relative; display: flex; border: 0; background: none; padding: 4px 8px; margin: 0 -4px; border-radius: 8px; cursor: pointer; text-align: left; }
+.tdwrap:hover, .tdwrap.open { background: var(--fsc-hover); }
+
+/* Auswahlknöpfe (Tempo, Datum) und ihre Menüs */
+.pick {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px 0 11px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--fsc-border); background: var(--fsc-panel2); color: var(--fsc-text);
+  font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; transition: border-color .12s, background .12s;
+}
+.pick:hover, .pick.open { border-color: var(--fsc-accent); }
+.pick .i { width: 16px; height: 16px; color: var(--fsc-muted); transition: transform .15s; }
+.pick.open .i:last-child { transform: rotate(180deg); }
+.pick.rate { min-width: 62px; justify-content: space-between; }
+.dpill { gap: 0 !important; padding: 2px; border-radius: 10px; background: var(--fsc-panel2); border: 1px solid var(--fsc-border); }
+.dpill .ib { width: 30px; height: 30px; border-radius: 7px; color: var(--fsc-muted); }
+.dpill .ib:hover:not(:disabled) { color: var(--fsc-text); }
+.dpill .dbtn { height: 30px; min-width: 132px; justify-content: center; border: 0; background: none; padding: 0 10px; border-radius: 7px; }
+.dpill .dbtn:hover, .dpill .dbtn.open { background: var(--fsc-hover); }
+.dpill .dbtn .i { color: var(--fsc-accent); }
+.pop {
+  position: absolute; z-index: 40; min-width: 132px; padding: 6px; border-radius: 12px;
+  background: var(--fsc-panel2); border: 1px solid var(--fsc-border); color: var(--fsc-text);
+  box-shadow: 0 14px 36px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+  opacity: 0; transform: translateY(6px) scale(.97); transition: opacity .14s ease, transform .14s ease;
+}
+.pop.on { opacity: 1; transform: none; }
+.pop-h { padding: 5px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fsc-muted); }
+.pop-it {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 12px 0 8px; border: 0; border-radius: 8px;
+  background: none; cursor: pointer; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: left;
+}
+.pop-it:hover, .pop-it:focus-visible { background: var(--fsc-hover); outline: none; }
+.pop-it .i { width: 16px; height: 16px; visibility: hidden; color: var(--fsc-accent); }
+.pop-it.on { color: var(--fsc-accent); font-weight: 700; }
+.pop-it.on .i { visibility: visible; }
+.pop-cal { width: 276px; padding: 8px; }
+.cal-h { display: flex; align-items: center; justify-content: space-between; padding: 0 0 6px; font-size: 14px; }
+.cal-h b { font-weight: 600; }
+.cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-g .wd { padding: 4px 0 6px; text-align: center; font-size: 11px; font-weight: 600; color: var(--fsc-muted); }
+.cal-d {
+  height: 34px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font-size: 13px; font-variant-numeric: tabular-nums; transition: background .1s;
+}
+.cal-d:hover:not(:disabled), .cal-d:focus-visible { background: var(--fsc-hover); outline: none; }
+.cal-d.out { color: var(--fsc-muted); }
+.cal-d.today { color: var(--fsc-accent); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--fsc-accent); }
+.cal-d.sel, .cal-d.sel:hover { background: var(--fsc-accent); color: #fff; font-weight: 700; box-shadow: none; }
+.cal-d:disabled { opacity: .28; cursor: default; }
+.cal-f { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fsc-border); }
+.cal-f .btn { flex: 1; justify-content: center; background: var(--fsc-hover); border-color: transparent; }
+.cal-f .btn:hover { border-color: var(--fsc-accent); }
 .tdisp { display: flex; align-items: baseline; gap: 8px; min-width: 190px; font-variant-numeric: tabular-nums; }
 .tdisp .tmode { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--fsc-accent); color: #fff; letter-spacing: .04em; align-self: center; }
 .tdisp.live .tmode { background: var(--fsc-rec); }
@@ -1890,6 +2110,24 @@ fsc-live-view.loading .lv-spin { display: block; }
 .tl { height: 96px; flex: none; position: relative; border-top: 1px solid var(--fsc-border); background: var(--fsc-tl-bg); }
 .tl-canvas { display: block; touch-action: none; cursor: grab; }
 .tl-canvas:active { cursor: grabbing; }
+/* Vorschaubild über der Zeitleiste (Maus) */
+.tp {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 8; width: 240px; aspect-ratio: 16 / 9;
+  background: #000; border: 1px solid var(--fsc-border); border-radius: 8px; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: none; opacity: 0; transition: opacity .12s;
+}
+.tp.on { opacity: 1; }
+.tp-media, .tp-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tp-msg { position: absolute; inset: 0; display: none; place-items: center; color: #9aa3ad; font-size: 12px; background: rgba(0,0,0,.6); z-index: 1; }
+.tp.nodata .tp-msg { display: grid; }
+.tp.busy .spinner { display: block; width: 22px; height: 22px; margin: -11px; }
+.tp-cap {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px;
+  padding: 14px 8px 5px; font-size: 11.5px; font-weight: 600; color: #fff; white-space: nowrap;
+  background: linear-gradient(transparent, rgba(0,0,0,.8)); font-variant-numeric: tabular-nums;
+}
+.tp-cam { overflow: hidden; text-overflow: ellipsis; }
+.root.s-phone .tp { display: none; }
 
 /* PTZ */
 .ptz {
@@ -1923,15 +2161,6 @@ fsc-live-view.loading .lv-spin { display: block; }
 .gc-m { font-size: 12px; color: var(--fsc-muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 8px; }
 .gal-more { display: flex; justify-content: center; padding: 16px; color: var(--fsc-muted); font-size: 13px; }
 
-/* Schalter */
-.sw-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13.5px; }
-.sw-row span { flex: 1; }
-.toggle { width: 42px; height: 24px; border-radius: 12px; background: #3a414b; position: relative; border: 0; cursor: pointer; flex: none; transition: background .15s; }
-.toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
-.toggle.on { background: var(--fsc-accent); }
-.toggle.on::after { transform: translateX(18px); }
-.toggle:disabled { opacity: .4; }
-
 /* ---------- Fenster ---------- */
 .modal-bg { position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fade .15s; }
 @keyframes fade { from { opacity: 0; } }
@@ -1949,16 +2178,16 @@ fsc-live-view.loading .lv-spin { display: block; }
 .m-media .navb.l { left: 10px; } .m-media .navb.r { right: 10px; }
 .m-media .msg { position: absolute; inset: 0; display: grid; place-items: center; color: #aaa; }
 .m-media.loading .spinner { display: block; }
+/* Clip mit fester Leiste: das Video selbst bleibt 16:9, die Leiste kommt darunter (sonst schwarze Ränder seitlich) */
+.m-media.docked { aspect-ratio: auto; }
+.m-media.docked > .cp-docked { position: relative; inset: auto; }
+.m-media.docked > .cp-docked > video { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: calc(62vh - 46px); }
 .m-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--fsc-border); }
 .m-bar .seg > button { display: inline-flex; align-items: center; padding: 0 10px; }
 .m-bar .seg .i { width: 16px; height: 16px; }
 .m-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 18px; padding: 14px 16px 18px; }
 .m-info div small { display: block; color: var(--fsc-muted); font-size: 11.5px; margin-bottom: 2px; }
 .m-info div { font-size: 13.5px; }
-.m-sec { padding: 12px 16px; border-bottom: 1px solid var(--fsc-border); }
-.m-sec h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--fsc-muted); }
-.kv { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
-.kv span:last-child { color: var(--fsc-muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- Toast ---------- */
 .toast { position: absolute; left: 50%; bottom: 170px; transform: translate(-50%, 20px); background: #2c323b; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px;
@@ -1978,19 +2207,20 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .grid-wrap { padding: 4px; }
 .root.s-phone .ctrl { gap: 4px 6px; padding: 6px 8px; justify-content: space-between; }
 .root.s-phone .ctrl .grow, .root.s-phone .ctrl .date, .root.s-phone .ctrl .zoom { display: none; }
-.root.s-phone .tdwrap { order: -2; flex: 1 1 calc(100% - 110px); min-width: 0; cursor: pointer; }
+.root.s-phone .tdwrap { order: -2; flex: 1 1 calc(100% - 110px); min-width: 0; margin: 0; padding: 4px 6px; }
 .root.s-phone .tdisp { min-width: 0; }
-.root.s-phone .tdpick { display: block; position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.root.s-phone .tdisp::after { content: ""; width: 7px; height: 7px; margin-left: -2px; align-self: center; border: solid var(--fsc-muted); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); flex: none; }
 .root.s-phone .ctrl .livebtn { order: -1; }
 .root.s-phone .ctrl .maxnav { order: -3; width: 100%; border-right: 0; justify-content: space-between; }
-.root.s-phone .ctrl select[data-change="rate"] { width: 64px; }
+.root.s-phone .pop-it { height: 40px; }
+.root.s-phone .cal-d { height: 38px; }
 .root.s-phone .tl { height: 92px; }
 .root.s-phone .editbar { gap: 6px; padding: 6px; }
 .root.s-phone .editbar .eb-t span { display: none; }
 .root.s-phone .modal-bg { padding: 0; }
 .root.s-phone .modal { border-radius: 0; height: 100%; max-height: 100%; border: 0; }
 .root.s-phone .modal.small { height: auto; max-height: 90%; border-radius: 14px; width: calc(100% - 24px); }
-.root.s-phone .m-media { max-height: none; }
+.root.s-phone .m-media, .root.s-phone .m-media.docked > .cp-docked > video { max-height: none; }
 .root.s-phone .gal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .root.s-phone .gal-wrap { padding: 0 8px 12px; }
 .root.s-phone .gc-b { padding: 6px 8px; }
@@ -2025,6 +2255,7 @@ const DEFAULTS = {
   clip_pre: 5,
   clip_post: 5,
   timeline_hours: 6,
+  timeline_preview: true,
   gallery_image: 'thumbnail',
   storage_key: null,
 };
@@ -2197,6 +2428,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._recs.clear();
     this._timeline?.destroy();
     this._timeline = null;
+    this._pv?.destroy();
+    this._pv = null;
+    this._closePop?.();
     this._ro?.disconnect();
     for (const lv of this._lives.values()) lv.remove();
     this._lives.clear();
@@ -2277,6 +2511,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._root.addEventListener('change', (e) => this._onChange(e));
     this._bindDnd();
     this._bindSwipe();
+    this._bindZoom();
     if (!this._cams.length) {
       this.$('.grid-wrap').innerHTML = `<div class="empty">${icon('warn')}<p>${esc(t('no_cameras'))}</p></div>`;
     }
@@ -2299,6 +2534,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       }
       if (this._timeline) this._renderCtrl();
     }
+    this._placePop?.();
     this._fitHeight();
     this._updateScrollMode();
   }
@@ -2370,11 +2606,21 @@ class FrigateSurveillanceCard extends HTMLElement {
   _unsubscribe() {
     const u = this._unsubs;
     this._unsubs = null;
+    clearTimeout(this._recT);
+    this._recT = null;
     (u || []).forEach((f) => { try { if (typeof f === 'function') f(); } catch (e) { /* ignore */ } });
   }
+  /** Frigate meldet Ereignisse bei Bewegung teils im Sekundentakt: höchstens
+   *  alle 5 s nachladen, frühestens 1,5 s nach der ersten Meldung. */
   _debouncedRecent() {
-    clearTimeout(this._recT);
-    this._recT = setTimeout(() => { this._loadRecent(); this._tlEnsureData(true); }, 1500);
+    if (this._recT) return;
+    const wait = Math.max(1500, (this._recLast || 0) + 5000 - Date.now());
+    this._recT = setTimeout(() => {
+      this._recT = null;
+      this._recLast = Date.now();
+      this._loadRecent();
+      this._tlEnsureData(true);
+    }, wait);
   }
 
   /* ---------- Aktualisierung aus hass ---------- */
@@ -2417,20 +2663,9 @@ class FrigateSurveillanceCard extends HTMLElement {
       on.classList.toggle('warn', online < this._cams.length);
     }
     if (occTrigger) this._debouncedRecent();
-    if (this._camModal) this._updateCamSettings();
   }
 
   _camStatus(cam) { return cameraStatus(this._hass, cam); }
-
-  _statusText(cam) {
-    const s = cam._status || this._camStatus(cam);
-    if (s.offline) return `<span class="dot off"></span>${esc(this.t('offline'))}`;
-    const parts = [];
-    parts.push(s.rec ? `<span class="dot rec"></span>${esc(this.t('st_recording'))}` : `<span class="dot"></span>${esc(this.t('st_idle'))}`);
-    if (!s.detect) parts.push(esc(this.t('st_detect_off')));
-    for (const o of s.objects) parts.push(`<span class="chip" style="--c:${labelColor(o.label)}">${esc(this.label(o.label))}${o.n > 1 ? ' ' + o.n : ''}</span>`);
-    return parts.join(' · ');
-  }
 
   _applyActive() {
     const active = this._mode === 'live' && document.visibilityState !== 'hidden';
@@ -2634,6 +2869,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         this._renderTileActions(tile, camId);
         this._updateTileOverlay(camId);
       }
+      this._applyZoom(tile);
       const ed = tile.querySelector('.t-edit');
       if (editing) {
         ed.innerHTML = `<span class="t-slot">${i + 1}</span>
@@ -2665,7 +2901,6 @@ class FrigateSurveillanceCard extends HTMLElement {
       ${ptz ? `<button class="ib ${this._ptzCam === camId ? 'on' : ''}" data-action="toggle-ptz" title="${esc(t('ptz'))}">${icon('ptz')}</button>` : ''}
       <button class="ib" data-action="tile-mute" title="${esc(muted ? t('unmute') : t('mute'))}">${icon(muted ? 'volOff' : 'volOn')}</button>
       <button class="ib" data-action="tile-snap" title="${esc(t('save_frame'))}">${icon('shot')}</button>
-      <button class="ib" data-action="tile-settings" title="${esc(t('settings'))}">${icon('tune')}</button>
       <button class="ib" data-action="tile-max" title="${esc(isMax ? t('restore') : t('maximize'))}">${icon(isMax ? 'shrink' : 'expand')}</button>`;
   }
 
@@ -2881,7 +3116,11 @@ class FrigateSurveillanceCard extends HTMLElement {
   _bindSwipe() {
     let sx = null, sy = null;
     const wrap = this.$('.grid-wrap');
-    wrap.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    wrap.addEventListener('touchstart', (e) => {
+      // Zwei Finger (Zoom) oder gezoomtes Bild (Verschieben) sind kein Wischen
+      const tile = e.target.closest?.('.tile[data-cam]');
+      if (e.touches.length === 1 && !this._zoomOf(tile?.dataset.cam)) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null;
+    }, { passive: true });
     wrap.addEventListener('touchend', (e) => {
       if (sx == null || !this._max) { sx = null; return; }
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
@@ -2892,12 +3131,14 @@ class FrigateSurveillanceCard extends HTMLElement {
 
   /* ---------- Eingaben ---------- */
   _onClick(e) {
+    if (this._zoomEatsClick(e)) return;
     const el = e.target.closest('[data-action]');
     if (!el || !this._root.contains(el)) return;
     const fn = this['_a_' + el.dataset.action.replace(/-/g, '_')];
     if (fn) fn.call(this, el, e);
   }
   _onDblClick(e) {
+    if (this._zoomEatsClick(e)) return;
     const tile = e.target.closest('.tile[data-cam]');
     if (!tile || this._edit || e.target.closest('.t-acts, .t-edit')) return;
     if (this._max) this._unmax(); else this._maximize(tile.dataset.cam);
@@ -2912,6 +3153,18 @@ class FrigateSurveillanceCard extends HTMLElement {
     if (!this._built || !this.isConnected) return;
     const tag = (e.composedPath()[0]?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (this._pop) {
+      // Offenes Auswahlmenü: Esc schließt, Pfeiltasten wandern durch die Einträge
+      const items = [...this._pop.el.querySelectorAll('.pop-it, .cal-d:not(:disabled)')];
+      const i = items.indexOf(this.shadowRoot.activeElement);
+      if (e.key === 'Escape') { const a = this._pop.anchor; this._closePop(); a.focus?.({ preventScroll: true }); }
+      else if (/^Arrow/.test(e.key) && items.length) {
+        e.preventDefault();
+        const step = { ArrowUp: this._pop.kind === 'cal' ? -7 : -1, ArrowDown: this._pop.kind === 'cal' ? 7 : 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        items[clamp(i < 0 ? 0 : i + step, 0, items.length - 1)].focus({ preventScroll: true });
+      }
+      return;
+    }
     const top = this.$('.modal-host')?.lastElementChild;
     if (e.key === 'Escape') {
       if (top) { this._closeModal(); return; }
@@ -3008,7 +3261,6 @@ class FrigateSurveillanceCard extends HTMLElement {
     const url = this._lives.get(camId)?.snapshotUrl();
     if (url) this._download(url, `${cam.frigate}_${stamp}.jpg`);
   }
-  _a_tile_settings(el) { this._openCamSettings(el.closest('[data-cam]').dataset.cam); }
   _a_tile_max(el) {
     const camId = el.closest('.tile').dataset.cam;
     if (this._max) this._unmax(); else this._maximize(camId);
@@ -3141,6 +3393,9 @@ function clipSegments(segs, start, end) {
   return out;
 }
 
+/** Abspieltempi im Aufnahme-Modus. */
+const RATES = [0.5, 1, 2, 4, 8, 16];
+
 function mergeRanges(list, gap = 2.5) {
   const out = [];
   for (const [s, e] of list) {
@@ -3223,7 +3478,8 @@ class RecTile {
     }
     const p = segPos(w, t);
     if (!p.inSeg) {
-      this.setMsg(this.card.t('no_recording_short'));
+      // Kurze Lücken zwischen zwei Frigate-Abschnitten nur überbrücken, ohne „Keine Aufnahme“ aufblitzen zu lassen
+      if (!(p.next != null && p.next - t <= 2.5 && !this.noData)) this.setMsg(this.card.t('no_recording_short'));
       if (!v.paused) v.pause();
       this.seekTo(p.vt, 0.3);
       return;
@@ -3290,12 +3546,180 @@ class RecTile {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Vorschau beim Überfahren der Zeitleiste („Trickplay“, nur Maus):   */
+/*  je Kamera ein verstecktes Aufnahme-Video, das nur gespult wird.    */
+/* ------------------------------------------------------------------ */
+const TP_WIN = 1800;      // geladenes Fenster: ± 30 min um die Mausposition
+const TP_MAX_CAMS = 3;    // so viele Kameras bleiben vorgeladen
+const TP_IDLE = 60000;    // danach werden die Videos wieder freigegeben
+
+class TrickPreview {
+  constructor(card) {
+    this.card = card;
+    this.entries = new Map();
+    this.el = null;
+    this.cur = null;
+  }
+
+  _box() {
+    const host = this.card.$('.tl');
+    if (!host) return null;
+    if (this.el && this.el.parentElement === host) return this.el;
+    this.el?.remove();
+    const el = document.createElement('div');
+    el.className = 'tp';
+    el.innerHTML = '<div class="tp-media"></div><div class="tp-msg"></div><div class="spinner"></div>'
+      + '<div class="tp-cap"><span class="tp-cam"></span><span class="tp-time"></span></div>';
+    host.appendChild(el);
+    this.el = el;
+    return el;
+  }
+
+  /** info: { x (Pixel in der Zeitleiste), t (Zeit), cam (Kamera-ID oder null = ausgewählte) } oder null */
+  show(info) {
+    clearTimeout(this._idleT);
+    this._idleT = setTimeout(() => this.destroy(), TP_IDLE);
+    const card = this.card;
+    const camId = info && (info.cam || card._selectedCam());
+    const cam = camId ? card.cam(camId) : null;
+    if (!info || !cam || info.t > nowS() - 2) { this.hide(); return; }
+    const el = this._box();
+    if (!el) return;
+    const hostW = el.parentElement.clientWidth;
+    const W = el.offsetWidth || 240;
+    el.style.left = `${Math.round(clamp(info.x - W / 2, 6, Math.max(6, hostW - W - 6)))}px`;
+    const f = card._fmt;
+    el.querySelector('.tp-cam').textContent = cam.name;
+    el.querySelector('.tp-time').textContent = dayStart(info.t) === dayStart(nowS()) ? f.hms(info.t) : `${f.dm(info.t)} ${f.hms(info.t)}`;
+    const e = this._entry(cam);
+    const media = el.querySelector('.tp-media');
+    if (e.video.parentElement !== media) media.replaceChildren(e.video);
+    this.cur = e;
+    e.target = info.t;
+    el.classList.add('on');
+    this._update(e);
+  }
+
+  hide() {
+    this.cur = null;
+    this.el?.classList.remove('on');
+  }
+
+  _entry(cam) {
+    let e = this.entries.get(cam.id);
+    if (e) {
+      // zuletzt benutzt ans Ende, damit die älteste Kamera zuerst freigegeben wird
+      this.entries.delete(cam.id);
+      this.entries.set(cam.id, e);
+      return e;
+    }
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    // Kleiner Puffer: es wird nur gespult, nicht abgespielt
+    e = { cam, video: v, player: new RecPlayer(v, this.card, { maxBufferLength: 2, maxMaxBufferLength: 4, backBufferLength: 0 }),
+      win: null, loading: false, target: null, msg: '', token: 0 };
+    v.addEventListener('seeked', () => this._update(e));
+    v.addEventListener('loadeddata', () => this._update(e));
+    v.addEventListener('seeking', () => this._state(e));
+    v.addEventListener('canplay', () => this._state(e));
+    this.entries.set(cam.id, e);
+    while (this.entries.size > TP_MAX_CAMS) {
+      const [id, old] = this.entries.entries().next().value;
+      old.token++;
+      old.player.stop();
+      this.entries.delete(id);
+    }
+    return e;
+  }
+
+  _state(e) {
+    if (e !== this.cur || !this.el) return;
+    const v = e.video;
+    this.el.classList.toggle('busy', e.loading || (!e.msg && (v.seeking || v.readyState < 2)));
+    this.el.classList.toggle('nodata', !!e.msg);
+    this.el.querySelector('.tp-msg').textContent = e.msg;
+  }
+
+  _update(e) {
+    const t = e.target;
+    if (t == null || e.loading) { this._state(e); return; }
+    const w = e.win;
+    if (!w || t < w.start || t >= w.end - 0.5 || (w.failed && Date.now() > w.retry)) { this._load(e, t); return; }
+    let msg = '';
+    if (w.empty) msg = this.card.t(w.failed ? 'playback_error' : 'no_recording_short');
+    else {
+      let p = segPos(w, t);
+      // Kurze Lücke: das nächste Bild zeigen
+      if (!p.inSeg && p.next != null && p.next - t <= 3) p = segPos(w, p.next + 0.05);
+      if (!p.inSeg) msg = this.card.t('no_recording_short');
+      else {
+        // Läuft noch ein Sprung, folgt der nächste nach „seeked“
+        const v = e.video;
+        if (!v.seeking && Math.abs(v.currentTime - p.vt) > 0.2) {
+          try { v.currentTime = p.vt; } catch (err) { /* ignore */ }
+        }
+      }
+    }
+    e.msg = msg;
+    this._state(e);
+  }
+
+  async _load(e, t) {
+    const api = this.card.api, cam = e.cam;
+    const token = ++e.token;
+    e.loading = true;
+    this._state(e);
+    const start = Math.floor(t - TP_WIN);
+    const end = Math.max(start + 1, Math.min(Math.ceil(t + TP_WIN), Math.floor(nowS())));
+    let segs = null;
+    try {
+      segs = await api.recordings(cam.instance, cam.frigate, start, end);
+      segs.sort((a, b) => a.start_time - b.start_time);
+    } catch (err) { segs = null; }
+    if (token !== e.token) return;
+    const failed = { start, end, empty: true, failed: true, retry: Date.now() + 20000 };
+    const cs = clipSegments(segs, start, end);
+    if (cs && !cs.length) {
+      e.player.stop();
+      e.win = { start, end, empty: true };
+    } else {
+      const win = { start, end, segs: cs };
+      try {
+        const used = await e.player.load([{ kind: 'hls', path: api.pVodRange(cam.instance, cam.frigate, start, end), offset: segPos(win, t).vt ?? 0, win }]);
+        if (token !== e.token) return;
+        e.win = used ? used.win : failed;
+      } catch (err) {
+        if (token !== e.token) return;
+        e.win = failed;
+      }
+    }
+    e.loading = false;
+    this._update(e);
+  }
+
+  destroy() {
+    clearTimeout(this._idleT);
+    for (const e of this.entries.values()) {
+      e.token++;
+      e.player.stop();
+    }
+    this.entries.clear();
+    this.el?.remove();
+    this.el = null;
+    this.cur = null;
+  }
+}
+
 const PlaybackMixin = {
   /* ---------- Steuerleiste ---------- */
   _buildTimeline() {
     this._timeline = new Timeline(this.$('.tl'), {
       fmt: this._fmt,
       t: this.t.bind(this),
+      label: (l) => this.label(l),
       onSeek: (time, ev) => {
         if (ev?.cam && !this._max) {
           const i = this._grid.slots.indexOf(ev.cam);
@@ -3304,6 +3728,7 @@ const PlaybackMixin = {
         this._seek(time);
       },
       onScrub: (time) => this._updateTimeDisplay(time),
+      onHover: (info) => this._tlPreview(info),
       onView: () => { this._tlEnsureData(); this._syncDateInput(); },
       onZoom: (span) => this._syncZoomBtns(span),
     });
@@ -3315,6 +3740,7 @@ const PlaybackMixin = {
   _renderCtrl() {
     const box = this.$('.ctrl');
     if (!box) return;
+    this._closePop();
     const t = this.t.bind(this);
     const maxNav = this._max ? `
       <div class="g maxnav">
@@ -3331,19 +3757,18 @@ const PlaybackMixin = {
         <button class="ib" data-action="skip" data-s="10" title="${esc(t('fwd10'))}">${icon('fwd10')}</button>
         <button class="ib" data-action="next-ev" title="${esc(t('next_event'))}">${icon('next')}</button>
       </div>
-      <label class="tdwrap" title="${esc(t('date'))}"><div class="tdisp"></div><input type="date" class="tdpick" data-change="date"></label>
-      <select data-change="rate" title="${esc(t('speed'))}">
-        ${[0.5, 1, 2, 4, 8, 16].map((r) => `<option value="${r}" ${r === this._clock.rate ? 'selected' : ''}>${String(r).replace('.', ',')}×</option>`).join('')}
-      </select>
+      <button class="tdwrap" data-action="pop-cal" title="${esc(t('date'))}" aria-haspopup="dialog"><span class="tdisp"></span></button>
+      <button class="pick rate" data-action="pop-rate" title="${esc(t('speed'))}" aria-haspopup="listbox"><span class="pv">${esc(this._rateLabel(this._clock.rate))}</span>${icon('down')}</button>
       <div class="grow"></div>
-      <div class="g date">
+      <div class="g date dpill">
         <button class="ib" data-action="day" data-dir="-1" title="${esc(t('prev_day'))}">${icon('left')}</button>
-        <input type="date" data-change="date">
+        <button class="pick dbtn" data-action="pop-cal" title="${esc(t('date'))}" aria-haspopup="dialog">${icon('cal')}<span class="pv"></span></button>
         <button class="ib" data-action="day" data-dir="1" title="${esc(t('next_day'))}">${icon('right')}</button>
       </div>
       <div class="seg zoom">
         <button data-action="zoom" data-span="3600">1 h</button>
         <button data-action="zoom" data-span="21600">6 h</button>
+        <button data-action="zoom" data-span="43200">12 h</button>
         <button data-action="zoom" data-span="86400">24 h</button>
       </div>
       <button class="btn livebtn" data-action="go-live">${icon('live')}<span>${esc(t('go_live'))}</span></button>`;
@@ -3372,7 +3797,7 @@ const PlaybackMixin = {
     let t, mode, cls;
     if (scrubT != null && this._timeline?.dragging) { t = scrubT; mode = '⇆'; cls = 'scrub'; }
     else if (live) { t = nowS(); mode = this.t('live_now'); cls = 'live'; }
-    else { t = this._clock.t; mode = this._clock.playing ? `▶ ${String(this._clock.rate).replace('.', ',')}×` : '❚❚'; cls = 'rec'; }
+    else { t = this._clock.t; mode = this._clock.playing ? `▶ ${this._rateLabel(this._clock.rate)}` : '❚❚'; cls = 'rec'; }
     if (t == null) return;
     const day = dayStart(t) === dayStart(nowS()) ? this.t('today') : this._fmt.dayShort(t);
     const html = `<span class="tmode">${esc(mode)}</span><span class="ttime">${esc(this._fmt.hms(t))}</span><span class="tdate">${esc(day)}</span>`;
@@ -3380,12 +3805,160 @@ const PlaybackMixin = {
     el.className = 'tdisp ' + cls;
   },
 
+  /** Beschriftung des Datumsknopfs und Sperre „nächster Tag“ an die Ansicht anpassen. */
   _syncDateInput() {
     if (!this._timeline) return;
-    for (const inp of this.$$('.ctrl [data-change="date"]')) {
-      inp.value = dateInputValue(Math.min(this._timeline.center, nowS()));
-      inp.max = dateInputValue(nowS());
+    const ds = dayStart(Math.min(this._timeline.center, nowS()));
+    const pv = this.$('.ctrl .dbtn .pv');
+    const txt = this._dayName(ds);
+    if (pv && pv.textContent !== txt) pv.textContent = txt;
+    const next = this.$('.ctrl [data-action="day"][data-dir="1"]');
+    if (next) next.disabled = ds >= dayStart(nowS());
+  },
+  _rateLabel(r) {
+    try { return `${new Intl.NumberFormat(this._fmt.lang).format(r)}×`; } catch (e) { return `${r}×`; }
+  },
+  _dayName(ds) {
+    const today = dayStart(nowS());
+    if (ds === today) return this.t('today');
+    if (ds === addDays(today, -1)) return this.t('yesterday');
+    return this._fmt.day(ds);
+  },
+
+  /* ---------- Auswahlmenüs (Tempo, Kalender) ---------- */
+  _openPop(anchor, kind, cls) {
+    this._closePop();
+    const el = document.createElement('div');
+    el.className = `pop ${cls || ''}`;
+    el.setAttribute('role', kind === 'cal' ? 'dialog' : 'listbox');
+    this._root.appendChild(el);
+    const off = (e) => {
+      const path = e.composedPath();
+      if (path.includes(el) || path.includes(anchor)) return;
+      this._closePop();
+      // Der Tipp daneben schließt nur das Menü und löst darunter nichts aus
+      // (z. B. Kachel vergrößern). In der Steuerleiste wirkt er direkt.
+      if (path.some((n) => n.classList?.contains('ctrl'))) return;
+      const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', eat, true), 500);
+    };
+    document.addEventListener('pointerdown', off, true);
+    this._pop = { el, anchor, kind, off };
+    anchor.classList.add('open');
+    anchor.setAttribute('aria-expanded', 'true');
+    return el;
+  },
+  /** Über dem Auslöser einblenden (Steuerleiste ist unten), sonst darunter. */
+  _placePop() {
+    const p = this._pop;
+    if (!p) return;
+    const r = this._root.getBoundingClientRect();
+    const a = p.anchor.getBoundingClientRect();
+    const pw = p.el.offsetWidth, ph = p.el.offsetHeight;
+    const left = clamp(a.left - r.left + a.width / 2 - pw / 2, 8, Math.max(8, r.width - pw - 8));
+    let top = a.top - r.top - ph - 8;
+    const below = top < 8;
+    if (below) top = Math.min(a.bottom - r.top + 8, Math.max(8, r.height - ph - 8));
+    p.el.style.left = `${Math.round(left)}px`;
+    p.el.style.top = `${Math.round(top)}px`;
+    p.el.style.transformOrigin = `${Math.round(clamp(a.left - r.left + a.width / 2 - left, 0, pw))}px ${below ? 'top' : 'bottom'}`;
+    if (!p.shown) { p.shown = true; requestAnimationFrame(() => p.el.classList.add('on')); }
+  },
+  _closePop() {
+    const p = this._pop;
+    if (!p) return;
+    this._pop = null;
+    document.removeEventListener('pointerdown', p.off, true);
+    p.anchor.classList.remove('open');
+    p.anchor.setAttribute('aria-expanded', 'false');
+    p.el.remove();
+  },
+  _a_pop_rate(el) {
+    if (this._pop?.anchor === el) { this._closePop(); return; }
+    const pop = this._openPop(el, 'rate', 'pop-rate');
+    const cur = this._clock.rate;
+    pop.innerHTML = `<div class="pop-h">${esc(this.t('speed'))}</div>${RATES.map((r) => `
+      <button class="pop-it ${r === cur ? 'on' : ''}" role="option" aria-selected="${r === cur}" data-action="set-rate" data-r="${r}">
+        ${icon('check')}<span>${esc(this._rateLabel(r))}</span></button>`).join('')}`;
+    this._placePop();
+    pop.querySelector('.pop-it.on')?.focus({ preventScroll: true });
+  },
+  _a_set_rate(el) {
+    this._clock.rate = Number(el.dataset.r) || 1;
+    const pv = this.$('.ctrl .rate .pv');
+    if (pv) pv.textContent = this._rateLabel(this._clock.rate);
+    this._closePop();
+    this._syncRecs();
+    this._updateTimeDisplay();
+  },
+  _a_pop_cal(el) {
+    if (this._pop?.anchor === el) { this._closePop(); return; }
+    this._openPop(el, 'cal', 'pop-cal');
+    const d = new Date(Math.min(this._timeline.center, nowS()) * 1000);
+    this._pop.month = new Date(d.getFullYear(), d.getMonth(), 1);
+    this._renderCal();
+    this._placePop();
+  },
+  _a_cal_nav(el) {
+    const p = this._pop;
+    if (!p || p.kind !== 'cal') return;
+    p.month = new Date(p.month.getFullYear(), p.month.getMonth() + Number(el.dataset.dir), 1);
+    this._renderCal();
+    this._placePop();
+  },
+  _a_cal_day(el) {
+    const ds = Number(el.dataset.ds);
+    this._closePop();
+    if (!(ds <= nowS())) return;
+    this._timeline.showRange(ds, addDays(ds, 1));
+    this._syncDateInput();
+  },
+  _renderCal() {
+    const p = this._pop;
+    if (!p || p.kind !== 'cal') return;
+    const lang = this._fmt.lang;
+    const today = dayStart(nowS());
+    const sel = dayStart(Math.min(this._timeline.center, nowS()));
+    const m = p.month;
+    const first = this._firstWeekday();
+    const lead = (m.getDay() - first + 7) % 7;
+    const start = new Date(m.getFullYear(), m.getMonth(), 1 - lead);
+    const mk = (o) => { try { return new Intl.DateTimeFormat(lang, o); } catch (e) { return new Intl.DateTimeFormat('en', o); } };
+    const wdFmt = mk({ weekday: 'short' });
+    const wds = Array.from({ length: 7 }, (_, i) => wdFmt.format(new Date(2024, 0, 7 + first + i)).replace('.', '').slice(0, 2));
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      if (i === 35 && d.getMonth() !== m.getMonth()) break;
+      const ds = d.getTime() / 1000;
+      const cls = ['cal-d', d.getMonth() !== m.getMonth() && 'out', ds === today && 'today', ds === sel && 'sel'].filter(Boolean).join(' ');
+      cells.push(`<button class="${cls}" data-action="cal-day" data-ds="${ds}" ${ds > today ? 'disabled' : ''}>${d.getDate()}</button>`);
     }
+    const nextDis = new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() / 1000 > today;
+    p.el.innerHTML = `
+      <div class="cal-h">
+        <button class="ib sm" data-action="cal-nav" data-dir="-1">${icon('left')}</button>
+        <b>${esc(mk({ month: 'long', year: 'numeric' }).format(m))}</b>
+        <button class="ib sm" data-action="cal-nav" data-dir="1" ${nextDis ? 'disabled' : ''}>${icon('right')}</button>
+      </div>
+      <div class="cal-g">${wds.map((w) => `<span class="wd">${esc(w)}</span>`).join('')}${cells.join('')}</div>
+      <div class="cal-f">
+        <button class="btn sm" data-action="cal-day" data-ds="${addDays(today, -1)}">${esc(this.t('yesterday'))}</button>
+        <button class="btn sm" data-action="cal-day" data-ds="${today}">${esc(this.t('today'))}</button>
+      </div>`;
+  },
+  /** Erster Wochentag (0 = So … 6 = Sa) aus den HA-Einstellungen bzw. der Sprache. */
+  _firstWeekday() {
+    const fw = this._hass?.locale?.first_weekday;
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    if (fw && days.includes(fw)) return days.indexOf(fw);
+    try {
+      const loc = new Intl.Locale(this._fmt.lang);
+      const info = loc.getWeekInfo?.() || loc.weekInfo;
+      if (info?.firstDay) return info.firstDay % 7;
+    } catch (e) { /* ignore */ }
+    return 1;
   },
   _syncZoomBtns(span) {
     for (const b of this.$$('.ctrl [data-action="zoom"]')) b.classList.toggle('on', span != null && Math.abs(Number(b.dataset.span) - span) < 60);
@@ -3505,34 +4078,63 @@ const PlaybackMixin = {
     const n = nowS();
     const today = dayStart(n);
     const focus = this.cam(this._selectedCam());
-    const need = (e, ds) => !e || (!e.loading && ds === today && (force || n - e.fetched >= 50));
+    // Ein Tag wird nachgeladen, solange er läuft (oder beim letzten Laden noch
+    // lief). Normal nur das Neue seit dem letzten Abruf; alle 10 Minuten
+    // komplett, damit von Frigate gelöschte Aufnahmen/Ereignisse verschwinden.
+    const plan = (e, de) => {
+      if (!e) return 'full';
+      if (e.loading || e.fetched >= de + 60) return null;
+      if (!force && n - e.fetched < 50) return null;
+      return n - e.full >= 600 ? 'full' : 'inc';
+    };
+    const byStart = (a, b) => a[0] - b[0];
     const jobs = [];
     for (let ds = dayStart(tl.start); ds < tl.end && ds <= n; ds = addDays(ds, 1)) {
       const de = addDays(ds, 1);
       const ek = String(ds);
       const ev = D.events.get(ek);
-      if (need(ev, ds)) {
-        const e = ev || { list: [], fetched: 0 };
+      const evMode = plan(ev, de);
+      if (evMode) {
+        const e = ev || { byId: new Map(), list: [], fetched: 0, full: 0 };
         e.loading = true;
         D.events.set(ek, e);
-        jobs.push(this._fetchEvents({ after: Math.floor(ds), before: Math.ceil(de), limit: 2000 })
-          .then((l) => { e.list = l; e.fetched = nowS(); })
+        let after = ds;
+        if (evMode === 'inc') {
+          // ab dem Beginn noch laufender Ereignisse, damit deren Ende ankommt
+          after = e.fetched - 120;
+          for (const x of e.list) if (!x.end_time && x.start_time < after) after = x.start_time;
+          after = Math.max(ds, after - 1);
+        }
+        const t0 = nowS();
+        jobs.push(this._fetchEvents({ after: Math.floor(after), before: Math.ceil(de), limit: 2000 })
+          .then((l) => {
+            if (evMode === 'full') { e.byId = new Map(); e.full = t0; }
+            for (const x of l) e.byId.set(x.id, x);
+            e.list = [...e.byId.values()];
+            e.fetched = t0;
+          })
           .catch(() => { if (!e.fetched) D.events.delete(ek); })
           .finally(() => { e.loading = false; }));
       }
       if (focus) {
         const rk = `${focus.id}|${ds}`;
         const rc = D.recs.get(rk);
-        if (need(rc, ds)) {
-          const r = rc || { ranges: [], motion: [], fetched: 0 };
+        const recMode = plan(rc, de);
+        if (recMode) {
+          const r = rc || { ranges: [], motion: [], fetched: 0, full: 0 };
           r.loading = true;
           D.recs.set(rk, r);
-          jobs.push(this.api.recordings(focus.instance, focus.frigate, ds, Math.min(de, n + 60))
+          const t0 = nowS();
+          const after = recMode === 'inc' ? Math.max(ds, r.fetched - 120) : ds;
+          jobs.push(this.api.recordings(focus.instance, focus.frigate, after, Math.min(de, n + 60))
             .then((segs) => {
-              segs.sort((a, b) => a.start_time - b.start_time);
-              r.ranges = mergeRanges(segs.map((x) => [x.start_time, x.end_time]));
-              r.motion = mergeRanges(segs.filter((x) => (x.motion || 0) > 0 || (x.objects || 0) > 0).map((x) => [x.start_time, x.end_time]));
-              r.fetched = nowS();
+              const rng = segs.map((x) => [x.start_time, x.end_time]);
+              const mot = segs.filter((x) => (x.motion || 0) > 0 || (x.objects || 0) > 0).map((x) => [x.start_time, x.end_time]);
+              const keep = recMode === 'inc';
+              r.ranges = mergeRanges((keep ? r.ranges.concat(rng) : rng).sort(byStart));
+              r.motion = mergeRanges((keep ? r.motion.concat(mot) : mot).sort(byStart));
+              if (!keep) r.full = t0;
+              r.fetched = t0;
             })
             .catch(() => { if (!r.fetched) D.recs.delete(rk); })
             .finally(() => { r.loading = false; }));
@@ -3560,7 +4162,7 @@ const PlaybackMixin = {
         seen.add(ev.id);
         const cam = this._evCam(ev);
         if (!cam || !camSet.has(cam.id)) continue;
-        events.push({ s: ev.start_time, e: ev.end_time, color: labelColor(ev.label), id: ev.id, cam: cam.id });
+        events.push({ s: ev.start_time, e: ev.end_time, label: ev.label, id: ev.id, cam: cam.id });
       }
     }
     events.sort((a, b) => a.s - b.s);
@@ -3570,10 +4172,20 @@ const PlaybackMixin = {
       ranges.push(...r.ranges);
       motion.push(...r.motion);
     }
-    tl.setData({ ranges, motion, events });
+    // Eine Spur je Kamera im Raster, in Raster-Reihenfolge
+    const lanes = [...camSet].map((id) => ({ id, name: this.cam(id)?.name || id, sel: id === focus }));
+    tl.setData({ ranges, motion, events, lanes, recName: focus ? this.cam(focus)?.name || focus : '' });
     this._tlEvents = events;
     const host = this.$('.tl');
     if (host) host.title = focus ? this.t('tl_hint', { cam: this.cam(focus)?.name || '' }) : '';
+  },
+
+  /** Vorschaubild über der Zeitleiste (Maus), abschaltbar im Editor. */
+  _tlPreview(info) {
+    if (!this._config.timeline_preview) return;
+    if (!info && !this._pv) return;
+    if (!this._pv) this._pv = new TrickPreview(this);
+    this._pv.show(info);
   },
 
   /* ---------- Aktionen ---------- */
@@ -3589,16 +4201,198 @@ const PlaybackMixin = {
     this._timeline.showRange(ds, addDays(ds, 1));
     this._syncDateInput();
   },
-  _c_date(el) {
-    if (!el.value) return;
-    const [y, m, d] = el.value.split('-').map(Number);
-    const ds = new Date(y, m - 1, d, 0, 0, 0, 0).getTime() / 1000;
-    this._timeline.showRange(ds, addDays(ds, 1));
+};
+
+/* ------------------------------------------------------------------ */
+/*  Bildzoom in den Kacheln: Mausrad bzw. zwei Finger, verschieben     */
+/* ------------------------------------------------------------------ */
+const ZOOM_MAX = 8;
+
+const ZoomMixin = {
+  /** Zoom je Kamera { s, x, y } – Verschiebung in % der Kachelgröße, bleibt beim Spulen/Vergrößern erhalten. */
+  _zoomOf(camId) { return (camId && this._zooms?.get(camId)) || null; },
+
+  /** Wo das Bild in der Kachel liegt (in %): bei „einpassen“ ohne die schwarzen Ränder. */
+  _zoomContent(tile) {
+    const media = tile.querySelector('.media');
+    const W = media?.clientWidth, H = media?.clientHeight;
+    if (this._config.fit === 'cover' || !W || !H) return [0, 100, 0, 100];
+    for (const el of media.querySelectorAll('video, img')) {
+      const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
+      if (!w || !h || el.offsetParent === null) continue;
+      const ar = w / h;
+      if (W / H > ar) { const cw = ((H * ar) / W) * 100; return [(100 - cw) / 2, (100 + cw) / 2, 0, 100]; }
+      const ch = ((W / ar) / H) * 100;
+      return [0, 100, (100 - ch) / 2, (100 + ch) / 2];
+    }
+    return [0, 100, 0, 100];
   },
-  _c_rate(el) {
-    this._clock.rate = Number(el.value) || 1;
-    this._syncRecs();
-    this._updateTimeDisplay();
+  /** Verschiebung so begrenzen, dass kein Rand ins Bild rutscht (zu kleines Bild bleibt mittig). */
+  _clampZoom(tile, z) {
+    const [x0, x1, y0, y1] = this._zoomContent(tile);
+    const axis = (v, a, b) => (z.s * (b - a) >= 100 ? clamp(v, 100 - z.s * b, -z.s * a) : 50 - (z.s * (a + b)) / 2);
+    return { s: z.s, x: axis(z.x, x0, x1), y: axis(z.y, y0, y1) };
+  },
+
+  _applyZoom(tile) {
+    const media = tile?.querySelector('.media');
+    if (!media) return;
+    const z0 = this._zoomOf(tile.dataset.cam);
+    const z = z0 && this._clampZoom(tile, z0);
+    media.style.transform = z ? `translate(${z.x}%, ${z.y}%) scale(${z.s})` : '';
+    tile.classList.toggle('zoomed', !!z);
+    if (tile.dataset.cam) tile.draggable = !z && this._isAdmin() && !isTouch();
+    let pill = tile.querySelector('.t-zoom');
+    if (!z) { pill?.remove(); return; }
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.className = 't-zoom';
+      pill.dataset.action = 'zoom-reset';
+      pill.title = this.t('zoom_reset');
+      pill.innerHTML = `<span></span>${icon('close')}`;
+      tile.appendChild(pill);
+    }
+    let txt;
+    try { txt = `${new Intl.NumberFormat(this._fmt.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(z.s)}×`; } catch (e) { txt = `${z.s.toFixed(1)}×`; }
+    const sp = pill.firstElementChild;
+    if (sp.textContent !== txt) sp.textContent = txt;
+  },
+
+  _setZoom(tile, s, x, y) {
+    const camId = tile?.dataset.cam;
+    if (!camId) return;
+    this._zooms = this._zooms || new Map();
+    s = clamp(s, 1, ZOOM_MAX);
+    if (s < 1.02) this._zooms.delete(camId);
+    else this._zooms.set(camId, this._clampZoom(tile, { s, x, y }));
+    for (const t of this._tiles || []) if (t?.dataset.cam === camId) this._applyZoom(t);
+  },
+
+  /** Auf Stufe s2 zoomen; der Bildpunkt unter (px, py) – Anteil 0…1 der Kachel – bleibt dabei stehen. */
+  _zoomAt(tile, s2, px, py, z0) {
+    const z = z0 || this._zoomOf(tile.dataset.cam) || { s: 1, x: 0, y: 0 };
+    const ux = (px * 100 - z.x) / z.s, uy = (py * 100 - z.y) / z.s;
+    s2 = clamp(s2, 1, ZOOM_MAX);
+    this._setZoom(tile, s2, px * 100 - ux * s2, py * 100 - uy * s2);
+  },
+
+  _a_zoom_reset(el) {
+    const tile = el.closest('.tile');
+    this._zooms?.delete(tile?.dataset.cam);
+    this._applyZoom(tile);
+  },
+
+  /** Nach Ziehen/Zwei-Finger-Geste keinen Klick auf die Kachel auslösen. */
+  _zoomEatsClick(e) {
+    return Date.now() < (this._noClickUntil || 0) && !!e.target.closest?.('.tile');
+  },
+
+  _bindZoom() {
+    const wrap = this.$('.grid-wrap');
+    if (!wrap) return;
+    const tileAt = (e) => {
+      if (this._edit) return null;
+      const tile = e.target.closest?.('.tile[data-cam]');
+      if (!tile || e.target.closest('.t-acts, .t-edit, .t-zoom')) return null;
+      return tile;
+    };
+    const at = (tile, x, y) => {
+      const r = tile.getBoundingClientRect();
+      return { px: (x - r.left) / r.width, py: (y - r.top) / r.height, w: r.width, h: r.height };
+    };
+
+    // Mausrad (am Laptop auch Zwei-Finger-Geste auf dem Touchpad, kommt als Strg+Rad)
+    wrap.addEventListener('wheel', (e) => {
+      const tile = tileAt(e);
+      if (!tile) return;
+      // Scrollbares Raster: Rad scrollt weiter, gezoomt wird dort mit Strg
+      if (this._root.classList.contains('scroll-grid') && !e.ctrlKey && !this._zoomOf(tile.dataset.cam)) return;
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const p = at(tile, e.clientX, e.clientY);
+      const s = this._zoomOf(tile.dataset.cam)?.s || 1;
+      this._zoomAt(tile, s * Math.exp(-clamp(dy, -200, 200) * (e.ctrlKey ? 0.01 : 0.0022)), p.px, p.py);
+    }, { passive: false });
+
+    // Maus: gezoomtes Bild mit gedrückter Taste verschieben
+    let drag = null;
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      const tile = tileAt(e);
+      const z = tile && this._zoomOf(tile.dataset.cam);
+      if (!z) return;
+      e.preventDefault();
+      try { tile.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      drag = { tile, id: e.pointerId, x: e.clientX, y: e.clientY, z0: { ...z }, moved: false };
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+      drag.moved = true;
+      drag.tile.classList.add('panning');
+      const p = at(drag.tile, e.clientX, e.clientY);
+      this._setZoom(drag.tile, drag.z0.s, drag.z0.x + (dx / p.w) * 100, drag.z0.y + (dy / p.h) * 100);
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) this._noClickUntil = Date.now() + 350;
+      drag.tile.classList.remove('panning');
+      drag = null;
+    };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+
+    // Finger: zwei Finger zoomen, ein Finger verschiebt das gezoomte Bild
+    let tg = null;
+    const mid = (a, b) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2];
+    const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+    wrap.addEventListener('touchstart', (e) => {
+      const tile = tileAt(e);
+      if (!tile) { tg = null; return; }
+      const z = this._zoomOf(tile.dataset.cam) || { s: 1, x: 0, y: 0 };
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        const [mx, my] = mid(a, b);
+        const p = at(tile, mx, my);
+        tg = { tile, kind: 'pinch', d0: dist(a, b), px: p.px, py: p.py, z0: { ...z } };
+      } else if (e.touches.length === 1 && z.s > 1) {
+        tg = { tile, kind: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, z0: { ...z }, moved: false };
+      } else tg = null;
+    }, { passive: false });
+    wrap.addEventListener('touchmove', (e) => {
+      if (!tg) return;
+      if (tg.kind === 'pinch' && e.touches.length >= 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        const [mx, my] = mid(a, b);
+        const p = at(tg.tile, mx, my);
+        // Zoom um den Startpunkt der Finger, Mitte der Finger verschiebt mit
+        const s = clamp(tg.z0.s * (dist(a, b) / tg.d0), 1, ZOOM_MAX);
+        const ux = (tg.px * 100 - tg.z0.x) / tg.z0.s, uy = (tg.py * 100 - tg.z0.y) / tg.z0.s;
+        this._setZoom(tg.tile, s, p.px * 100 - ux * s, p.py * 100 - uy * s);
+      } else if (tg.kind === 'pan' && e.touches.length === 1) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const dx = t0.clientX - tg.x, dy = t0.clientY - tg.y;
+        if (!tg.moved && Math.hypot(dx, dy) < 6) return;
+        tg.moved = true;
+        const p = at(tg.tile, t0.clientX, t0.clientY);
+        this._setZoom(tg.tile, tg.z0.s, tg.z0.x + (dx / p.w) * 100, tg.z0.y + (dy / p.h) * 100);
+      }
+    }, { passive: false });
+    const endTouch = (e) => {
+      if (!tg) return;
+      if (tg.kind === 'pinch' || tg.moved) this._noClickUntil = Date.now() + 400;
+      if (tg.kind === 'pinch' && e.touches.length === 1) {
+        // Ein Finger bleibt liegen: nahtlos weiter verschieben
+        const z = this._zoomOf(tg.tile.dataset.cam);
+        tg = z ? { tile: tg.tile, kind: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, z0: { ...z }, moved: true } : null;
+      } else if (!e.touches.length) tg = null;
+    };
+    wrap.addEventListener('touchend', endTouch);
+    wrap.addEventListener('touchcancel', endTouch);
   },
 };
 
@@ -3623,7 +4417,6 @@ const EventsMixin = {
     if (!top) return;
     const kind = top.dataset.kind;
     if (kind === 'event') { this._evPlayer?.stop(); this._evPlayer = null; this._modalEv = null; this._evModal = null; }
-    if (kind === 'cam') this._camModal = null;
     if (kind === 'gallery') { this._galIO?.disconnect(); this._galEl = null; }
     top.remove();
   },
@@ -3727,7 +4520,8 @@ const EventsMixin = {
     const params = {
       limit,
       after: r.after != null ? Math.floor(r.after) : undefined,
-      before: g.items.length ? g.items[g.items.length - 1].start_time : (r.before != null ? Math.ceil(r.before) : undefined),
+      // Die Frigate-Integration nimmt nur ganze Sekunden an; doppelte Ereignisse werden unten aussortiert
+      before: g.items.length ? Math.ceil(g.items[g.items.length - 1].start_time) : (r.before != null ? Math.ceil(r.before) : undefined),
       labels: g.label ? [g.label] : undefined,
       favorites: g.fav ? true : undefined,
     };
@@ -3905,7 +4699,9 @@ const EventsMixin = {
     this._evPlayer = null;
     box.querySelectorAll('video, img, .msg, .clip').forEach((x) => x.remove());
     box.classList.add('loading');
+    box.classList.toggle('docked', mode === 'clip');
     const showSnapshot = async (note) => {
+      box.classList.remove('docked');
       const img = document.createElement('img');
       img.alt = '';
       box.prepend(img);
@@ -4007,75 +4803,6 @@ const EventsMixin = {
     else this._maximize(cam.id);
     this._seek(ev.start_time - (Number(this._config.clip_pre) || 3));
   },
-
-  /* ---------- Kamera-Einstellungen ---------- */
-  _openCamSettings(camId) {
-    const cam = this.cam(camId);
-    if (!cam) return;
-    const t = this.t.bind(this);
-    const m = this._openModal(`
-      <div class="m-h">
-        <div class="m-title"><b>${esc(cam.name)}</b><small class="cs-status"></small></div>
-        <button class="ib" data-action="modal-close">${icon('close')}</button>
-      </div>
-      <div class="m-body">
-        <div class="m-sec cs-sw"></div>
-        <div class="m-sec cs-stats"></div>
-        <div class="m-sec" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:0">
-          <button class="btn" data-action="cs-max" data-cam="${esc(cam.id)}">${icon('expand')}<span>${esc(t('maximize'))}</span></button>
-          <button class="btn" data-action="cs-ev" data-cam="${esc(cam.id)}">${icon('bell')}<span>${esc(t('events'))}</span></button>
-        </div>
-      </div>`, 'small', 'cam');
-    this._camModal = m;
-    this._camModalId = camId;
-    this._updateCamSettings();
-  },
-
-  _updateCamSettings() {
-    const cam = this.cam(this._camModalId);
-    const m = this._camModal;
-    if (!cam || !m) return;
-    const h = this._hass;
-    const t = this.t.bind(this);
-    m.querySelector('.cs-status').innerHTML = this._statusText(cam);
-    const sw = m.querySelector('.cs-sw');
-    sw.innerHTML = cam.switches.length
-      ? `<h4>${esc(t('settings'))}</h4>` + cam.switches.map((s) => {
-        const st = h.states[s.id];
-        const on = st?.state === 'on';
-        return `<div class="sw-row"><span>${esc(switchLabel(h, s, cam, t))}</span><button class="toggle ${on ? 'on' : ''}" data-action="sw-toggle" data-entity="${esc(s.id)}" ${!st || st.state === 'unavailable' ? 'disabled' : ''}></button></div>`;
-      }).join('')
-      : '';
-    sw.style.display = cam.switches.length ? '' : 'none';
-    const stats = m.querySelector('.cs-stats');
-    const rows = Object.entries(cam.stats).map(([k, id]) => {
-      const v = h.states[id]?.state;
-      return v != null && v !== 'unavailable' ? `<div class="kv"><span>${esc(t(k))}</span><span>${esc(v)}</span></div>` : '';
-    }).join('');
-    stats.innerHTML = rows ? `<h4>${esc(t('stats'))}</h4>${rows}` : '';
-    stats.style.display = rows ? '' : 'none';
-  },
-
-  _a_sw_toggle(el) {
-    const id = el.dataset.entity;
-    const on = this._hass.states[id]?.state === 'on';
-    el.classList.toggle('on', !on);
-    Promise.resolve(this._hass.callService('switch', on ? 'turn_off' : 'turn_on', { entity_id: id })).catch(() => {
-      el.classList.toggle('on', on);
-      this._toast(this.t('service_failed'));
-    });
-  },
-  _a_cs_max(el) {
-    const id = el.dataset.cam;
-    this._closeAllModals();
-    if (this._edit) this._a_edit();
-    this._maximize(id);
-  },
-  _a_cs_ev(el) {
-    const id = el.dataset.cam;
-    this._closeAllModals();
-    this._openGallery({ camera: id });
-  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -4123,6 +4850,8 @@ const EDITOR_STR = {
     clip_post: 'Sekunden nach dem Ereignis',
     sec_look: 'Darstellung',
     timeline_hours: 'Zeitleiste: sichtbarer Zeitraum beim Start',
+    timeline_preview: 'Zeitleiste: Vorschaubild beim Überfahren mit der Maus',
+    timeline_preview_h: 'Zeigt über der Zeitleiste ein Bild aus der Aufnahme, auch beim Ziehen. Lädt dafür kurze Stücke aus Frigate.',
     theme: 'Farben',
     theme_dark: 'Dunkel (Überwachungs-Look)',
     theme_ha: 'Wie das Home-Assistant-Design',
@@ -4141,6 +4870,7 @@ const EDITOR_STR = {
     cc_name_h: 'Leer lassen für den Namen aus Home Assistant.',
     sec_view: 'Anzeige',
     aspect_ratio: 'Seitenverhältnis',
+    aspect_ratio_h: 'Gilt, solange die Höhe der Karte im Dashboard auf „automatisch“ steht. Stellst du die Höhe selbst ein, passt sich das Bild daran an – mit „Kachel füllen“ ohne schwarze Ränder.',
     show_name: 'Kameraname anzeigen',
     show_status: 'Status anzeigen (REC, Bewegung, erkannte Objekte)',
     show_controls: 'Bedienknöpfe anzeigen',
@@ -4188,6 +4918,8 @@ const EDITOR_STR = {
     clip_post: 'Seconds after the event',
     sec_look: 'Appearance',
     timeline_hours: 'Timeline: visible range on start',
+    timeline_preview: 'Timeline: preview image on mouse hover',
+    timeline_preview_h: 'Shows a frame from the recording above the timeline, also while dragging. Loads short pieces from Frigate for this.',
     theme: 'Colors',
     theme_dark: 'Dark (surveillance look)',
     theme_ha: 'Follow Home Assistant theme',
@@ -4206,6 +4938,7 @@ const EDITOR_STR = {
     cc_name_h: 'Leave empty for the name from Home Assistant.',
     sec_view: 'Display',
     aspect_ratio: 'Aspect ratio',
+    aspect_ratio_h: 'Used while the card height in the dashboard is “auto”. If you set the height yourself, the image adapts to it – with “Fill tile” without black bars.',
     show_name: 'Show camera name',
     show_status: 'Show status (REC, motion, detected objects)',
     show_controls: 'Show buttons',
@@ -4217,7 +4950,7 @@ const EDITOR_STR = {
 };
 
 const EDITOR_SIMPLE_KEYS = ['live_provider', 'grid_live', 'max_live_streams', 'snapshot_interval', 'fit', 'alerts_panel', 'events_limit', 'gallery_image',
-  'clip_pre', 'clip_post', 'timeline_hours', 'theme', 'height', 'storage_key', 'hls_js_url'];
+  'clip_pre', 'clip_post', 'timeline_hours', 'timeline_preview', 'theme', 'height', 'storage_key', 'hls_js_url'];
 /** Früher im Editor, heute ohne Wirkung – wird beim Speichern entfernt. */
 const EDITOR_OBSOLETE_KEYS = ['sync_grid', 'grid', 'phone_grid', 'instance_id'];
 const EDITOR_LABELS = ['person', 'car', 'truck', 'motorcycle', 'bicycle', 'bus', 'dog', 'cat', 'bird', 'horse', 'package', 'face', 'license_plate'];
@@ -4280,6 +5013,7 @@ class FscBaseEditor extends HTMLElement {
       this.shadowRoot.innerHTML = `
         <style>
           :host { display: block; }
+          [hidden] { display: none !important; }
           .info { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
             background: rgba(43,140,255,.12); color: var(--primary-text-color); font-size: 14px; line-height: 1.4; }
           .info svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--primary-color, #2b8cff); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 1px; }
@@ -4388,6 +5122,7 @@ class FrigateSurveillanceCardEditor extends FscBaseEditor {
       {
         type: 'expandable', name: 'sec_look', title: t('sec_look'), flatten: true, schema: [
           { name: 'timeline_hours', selector: { number: { min: 1, max: 72, step: 1, mode: 'slider', unit_of_measurement: 'h' } } },
+          { name: 'timeline_preview', selector: { boolean: {} } },
           { name: 'theme', selector: { select: { mode: 'dropdown', options: [{ value: 'dark', label: t('theme_dark') }, { value: 'ha', label: t('theme_ha') }] } } },
           { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: t('lang_auto') }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }] } } },
           { name: 'height', selector: { text: {} } },
@@ -4553,19 +5288,20 @@ const CAM_DEFAULTS = {
 const CAM_OBSOLETE_KEYS = ['tap_action', 'replay_seconds', 'instance_id'];
 
 const CAM_STYLES = `
-:host { display: block; --fsc-accent: var(--primary-color, #2b8cff); --fsc-rec: #ff4d4f; --fsc-motion: #ffa940; }
+/* Höhe: "automatisch" = Seitenverhältnis; stellt man die Höhe im Dashboard ein, füllt die Karte genau diese Höhe */
+:host { display: block; height: 100%; --fsc-accent: var(--primary-color, #2b8cff); --fsc-rec: #ff4d4f; --fsc-motion: #ffa940; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; }
 ha-card {
-  display: block; overflow: hidden; position: relative; color: var(--primary-text-color);
+  display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative; color: var(--primary-text-color);
   background: var(--ha-card-background, var(--card-background-color, #fff));
   border-radius: var(--ha-card-border-radius, 12px);
   border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
   box-shadow: var(--ha-card-box-shadow, none);
 }
 .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
-.stage { position: relative; width: 100%; background: #000; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stage { position: relative; width: 100%; flex: 1 1 auto; min-height: 0; background: #000; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .media { position: absolute; inset: 0; }
 .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: #aaa; font-size: 14px; }
 .t-top {
@@ -4603,7 +5339,7 @@ ha-card {
 .pbbar .live .i { width: 15px; height: 15px; }
 
 /* Letzte Ereignisse */
-.evs { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
+.evs { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: thin; }
 .evs .none { color: var(--secondary-text-color, #888); font-size: 13px; padding: 6px 4px; }
 .evt { flex: none; width: 118px; cursor: pointer; border-radius: 8px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; border: 2px solid transparent; }
 .evt:hover, .evt.on { border-color: var(--fsc-accent); }
@@ -4680,7 +5416,7 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
   get hass() { return this._hass; }
 
   getCardSize() { return this._config?.show_events ? 6 : 4; }
-  getGridOptions() { return { columns: 6, min_columns: 3, rows: 'auto' }; }
+  getGridOptions() { return { columns: 6, min_columns: 3, rows: 'auto', min_rows: 2 }; }
 
   connectedCallback() {
     document.addEventListener('fullscreenchange', this._onFs);
@@ -4993,7 +5729,7 @@ class FrigateSurveillanceCameraCard extends HTMLElement {
 /* ------------------------------------------------------------------ */
 /*  Registrierung                                                      */
 /* ------------------------------------------------------------------ */
-Object.assign(FrigateSurveillanceCard.prototype, PlaybackMixin, EventsMixin);
+Object.assign(FrigateSurveillanceCard.prototype, PlaybackMixin, ZoomMixin, EventsMixin);
 
 if (!customElements.get(TAG)) customElements.define(TAG, FrigateSurveillanceCard);
 if (!customElements.get(CAM_TAG)) customElements.define(CAM_TAG, FrigateSurveillanceCameraCard);

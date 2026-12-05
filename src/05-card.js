@@ -21,6 +21,7 @@ const DEFAULTS = {
   clip_pre: 5,
   clip_post: 5,
   timeline_hours: 6,
+  timeline_preview: true,
   gallery_image: 'thumbnail',
   storage_key: null,
 };
@@ -193,6 +194,9 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._recs.clear();
     this._timeline?.destroy();
     this._timeline = null;
+    this._pv?.destroy();
+    this._pv = null;
+    this._closePop?.();
     this._ro?.disconnect();
     for (const lv of this._lives.values()) lv.remove();
     this._lives.clear();
@@ -273,6 +277,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._root.addEventListener('change', (e) => this._onChange(e));
     this._bindDnd();
     this._bindSwipe();
+    this._bindZoom();
     if (!this._cams.length) {
       this.$('.grid-wrap').innerHTML = `<div class="empty">${icon('warn')}<p>${esc(t('no_cameras'))}</p></div>`;
     }
@@ -295,6 +300,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       }
       if (this._timeline) this._renderCtrl();
     }
+    this._placePop?.();
     this._fitHeight();
     this._updateScrollMode();
   }
@@ -366,11 +372,21 @@ class FrigateSurveillanceCard extends HTMLElement {
   _unsubscribe() {
     const u = this._unsubs;
     this._unsubs = null;
+    clearTimeout(this._recT);
+    this._recT = null;
     (u || []).forEach((f) => { try { if (typeof f === 'function') f(); } catch (e) { /* ignore */ } });
   }
+  /** Frigate meldet Ereignisse bei Bewegung teils im Sekundentakt: höchstens
+   *  alle 5 s nachladen, frühestens 1,5 s nach der ersten Meldung. */
   _debouncedRecent() {
-    clearTimeout(this._recT);
-    this._recT = setTimeout(() => { this._loadRecent(); this._tlEnsureData(true); }, 1500);
+    if (this._recT) return;
+    const wait = Math.max(1500, (this._recLast || 0) + 5000 - Date.now());
+    this._recT = setTimeout(() => {
+      this._recT = null;
+      this._recLast = Date.now();
+      this._loadRecent();
+      this._tlEnsureData(true);
+    }, wait);
   }
 
   /* ---------- Aktualisierung aus hass ---------- */
@@ -413,20 +429,9 @@ class FrigateSurveillanceCard extends HTMLElement {
       on.classList.toggle('warn', online < this._cams.length);
     }
     if (occTrigger) this._debouncedRecent();
-    if (this._camModal) this._updateCamSettings();
   }
 
   _camStatus(cam) { return cameraStatus(this._hass, cam); }
-
-  _statusText(cam) {
-    const s = cam._status || this._camStatus(cam);
-    if (s.offline) return `<span class="dot off"></span>${esc(this.t('offline'))}`;
-    const parts = [];
-    parts.push(s.rec ? `<span class="dot rec"></span>${esc(this.t('st_recording'))}` : `<span class="dot"></span>${esc(this.t('st_idle'))}`);
-    if (!s.detect) parts.push(esc(this.t('st_detect_off')));
-    for (const o of s.objects) parts.push(`<span class="chip" style="--c:${labelColor(o.label)}">${esc(this.label(o.label))}${o.n > 1 ? ' ' + o.n : ''}</span>`);
-    return parts.join(' · ');
-  }
 
   _applyActive() {
     const active = this._mode === 'live' && document.visibilityState !== 'hidden';
@@ -630,6 +635,7 @@ class FrigateSurveillanceCard extends HTMLElement {
         this._renderTileActions(tile, camId);
         this._updateTileOverlay(camId);
       }
+      this._applyZoom(tile);
       const ed = tile.querySelector('.t-edit');
       if (editing) {
         ed.innerHTML = `<span class="t-slot">${i + 1}</span>
@@ -661,7 +667,6 @@ class FrigateSurveillanceCard extends HTMLElement {
       ${ptz ? `<button class="ib ${this._ptzCam === camId ? 'on' : ''}" data-action="toggle-ptz" title="${esc(t('ptz'))}">${icon('ptz')}</button>` : ''}
       <button class="ib" data-action="tile-mute" title="${esc(muted ? t('unmute') : t('mute'))}">${icon(muted ? 'volOff' : 'volOn')}</button>
       <button class="ib" data-action="tile-snap" title="${esc(t('save_frame'))}">${icon('shot')}</button>
-      <button class="ib" data-action="tile-settings" title="${esc(t('settings'))}">${icon('tune')}</button>
       <button class="ib" data-action="tile-max" title="${esc(isMax ? t('restore') : t('maximize'))}">${icon(isMax ? 'shrink' : 'expand')}</button>`;
   }
 
@@ -877,7 +882,11 @@ class FrigateSurveillanceCard extends HTMLElement {
   _bindSwipe() {
     let sx = null, sy = null;
     const wrap = this.$('.grid-wrap');
-    wrap.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    wrap.addEventListener('touchstart', (e) => {
+      // Zwei Finger (Zoom) oder gezoomtes Bild (Verschieben) sind kein Wischen
+      const tile = e.target.closest?.('.tile[data-cam]');
+      if (e.touches.length === 1 && !this._zoomOf(tile?.dataset.cam)) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null;
+    }, { passive: true });
     wrap.addEventListener('touchend', (e) => {
       if (sx == null || !this._max) { sx = null; return; }
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
@@ -888,12 +897,14 @@ class FrigateSurveillanceCard extends HTMLElement {
 
   /* ---------- Eingaben ---------- */
   _onClick(e) {
+    if (this._zoomEatsClick(e)) return;
     const el = e.target.closest('[data-action]');
     if (!el || !this._root.contains(el)) return;
     const fn = this['_a_' + el.dataset.action.replace(/-/g, '_')];
     if (fn) fn.call(this, el, e);
   }
   _onDblClick(e) {
+    if (this._zoomEatsClick(e)) return;
     const tile = e.target.closest('.tile[data-cam]');
     if (!tile || this._edit || e.target.closest('.t-acts, .t-edit')) return;
     if (this._max) this._unmax(); else this._maximize(tile.dataset.cam);
@@ -908,6 +919,18 @@ class FrigateSurveillanceCard extends HTMLElement {
     if (!this._built || !this.isConnected) return;
     const tag = (e.composedPath()[0]?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (this._pop) {
+      // Offenes Auswahlmenü: Esc schließt, Pfeiltasten wandern durch die Einträge
+      const items = [...this._pop.el.querySelectorAll('.pop-it, .cal-d:not(:disabled)')];
+      const i = items.indexOf(this.shadowRoot.activeElement);
+      if (e.key === 'Escape') { const a = this._pop.anchor; this._closePop(); a.focus?.({ preventScroll: true }); }
+      else if (/^Arrow/.test(e.key) && items.length) {
+        e.preventDefault();
+        const step = { ArrowUp: this._pop.kind === 'cal' ? -7 : -1, ArrowDown: this._pop.kind === 'cal' ? 7 : 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        items[clamp(i < 0 ? 0 : i + step, 0, items.length - 1)].focus({ preventScroll: true });
+      }
+      return;
+    }
     const top = this.$('.modal-host')?.lastElementChild;
     if (e.key === 'Escape') {
       if (top) { this._closeModal(); return; }
@@ -1004,7 +1027,6 @@ class FrigateSurveillanceCard extends HTMLElement {
     const url = this._lives.get(camId)?.snapshotUrl();
     if (url) this._download(url, `${cam.frigate}_${stamp}.jpg`);
   }
-  _a_tile_settings(el) { this._openCamSettings(el.closest('[data-cam]').dataset.cam); }
   _a_tile_max(el) {
     const camId = el.closest('.tile').dataset.cam;
     if (this._max) this._unmax(); else this._maximize(camId);

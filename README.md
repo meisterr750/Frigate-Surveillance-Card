@@ -21,16 +21,21 @@ Ein Paket, zwei Karten:
 ### Frigate Surveillance Card (ganzer Tab)
 
 - **Live-Raster** – alle Kameras auf einen Blick, mit REC-, Bewegungs- und Objekt-Anzeige
-  (z. B. „Person 2“). Doppelklick bzw. Antippen vergrößert eine Kamera.
+  (z. B. „Person 2“). Doppelklick bzw. Antippen vergrößert eine Kamera, Mausrad bzw. zwei Finger
+  zoomen ins Bild – live und beim Zurückspulen.
 - **Zeitleiste zum Spulen** – unter dem Raster. Zurückwischen spielt **alle Kameras gleichzeitig**
-  ab genau diesem Moment ab, ein Klick auf **Live** springt zurück. Ereignisse sind farbig markiert.
+  ab genau diesem Moment ab, ein Klick auf **Live** springt zurück. Die oberste Spur „Aufnahme“
+  zeigt die Aufnahmen der ausgewählten Kachel (■ vor ihrem Namen). Darunter hat jede Kamera eine
+  eigene Spur mit ihren Ereignissen, farbig nach Objekt. Lange Ereignisse wie geparkte Autos erscheinen nach
+  dem Beginn nur noch als dünne Linie. Am Computer zeigt ein Vorschaubild über der Zeitleiste,
+  was an der Stelle unter der Maus zu sehen ist – auch beim Ziehen.
 - **Raster bearbeiten** – direkt in der Karte über das Stift-Symbol: Vorlagen (1, 2, 4, 1+5, 1+7, 9,
   1+12, 16) oder freie Spalten × Zeilen, Kameras per Auswahlliste oder Ziehen anordnen.
   Nur Administratoren dürfen das Raster ändern, es gilt dann für alle Benutzer und Geräte.
 - **Ereignisse** – Leiste mit den neuesten Erkennungen, Galerie mit Filtern, Clip und
   Schnappschuss, Favoriten, Download und „In Zeitleiste öffnen“. Clips haben eine eigene
   Abspielleiste mit Uhrzeit, markiertem Ereignis-Zeitraum, Spulen und Tempo.
-- **Kamera-Steuerung** – PTZ (falls vorhanden) und die Frigate-Schalter wie Erkennung oder Aufnahme.
+- **PTZ-Steuerung** – Schwenken, Neigen, Zoomen und gespeicherte Positionen, falls die Kamera das kann.
 
 | Raster bearbeiten | Ereignis-Galerie |
 |---|---|
@@ -90,7 +95,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 
 1. [`frigate-surveillance-card.js`](frigate-surveillance-card.js) herunterladen und nach `/config/www/` kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen:**
-   URL `/local/frigate-surveillance-card.js?v=2.2.0`, Typ **JavaScript-Modul**.
+   URL `/local/frigate-surveillance-card.js?v=2.3.0`, Typ **JavaScript-Modul**.
 3. Browser neu laden. Bei jeder neuen Version die Zahl hinter `?v=` erhöhen.
 
 ## Einrichten
@@ -139,12 +144,16 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 | Aktion | Computer | Handy / Tablet |
 |---|---|---|
 | Spulen | Zeitleiste ziehen oder horizontal scrollen | Zeitleiste wischen |
-| Zoomen | Mausrad | Zwei Finger |
+| Vorschau einer Stelle | Maus über die Zeitleiste halten (über einer Kameraspur: diese Kamera) | – |
+| Zeitleiste zoomen | Mausrad über der Zeitleiste, Knöpfe 1 h / 6 h / 12 h / 24 h | Zwei Finger auf der Zeitleiste |
 | Zu einem Zeitpunkt springen | Klick auf die Zeitleiste oder ein Ereignis | Antippen |
 | Zurück zu Live | „Live“-Knopf | „Live“-Knopf |
 | Pause / ±10 Sekunden | Leertaste / ← → | Knöpfe |
-| Datum wählen | Datumsfeld | Uhrzeit antippen |
+| Datum wählen | Datumsknopf (Kalender) oder Pfeile daneben | Uhrzeit antippen |
 | Kamera vergrößern | Doppelklick | Antippen, wischen für die nächste |
+| Ins Bild zoomen | Mausrad über der Kachel, mit gedrückter Maustaste verschieben | Zwei Finger auseinanderziehen, mit einem Finger verschieben |
+| Bildzoom zurücksetzen | Anzeige „2,0× ✕“ unten links in der Kachel | ebenso |
+| Kamera für die Aufnahmespur wählen (■ in der Zeitleiste) | Kachel anklicken | Kachel antippen |
 | Raster bearbeiten (nur Admins) | Stift oben | Stift oben |
 | Schließen / Verkleinern | Esc | „Übersicht“ |
 
@@ -160,6 +169,9 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 - **„Aufnahme konnte nicht geladen werden“:** Ist die Aufnahme in Frigate aktiviert? Chrome, Edge und
   Firefox laden für die Wiedergabe einmalig hls.js aus dem Internet – ist das blockiert, unter
   **Erweitert** eine lokale Kopie angeben.
+- **Kein Bewegungsrahmen und keine Objekt-Anzeige in den Kacheln:** Die Frigate-Integration bekommt
+  Bewegung und erkannte Objekte über MQTT. In der Frigate-Konfiguration muss `mqtt` eingeschaltet sein
+  und auf denselben MQTT-Broker zeigen wie Home Assistant.
 - **Neue Version wird nicht angezeigt:** Browser-Cache leeren bzw. in der App „Frontend-Cache zurücksetzen“.
 
 <details>
