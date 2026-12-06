@@ -249,6 +249,7 @@ fsc-live-view.loading .lv-spin { display: block; }
 .ctrl .play .i { width: 20px; height: 20px; }
 .ctrl .date { gap: 4px; }
 .ctrl .maxnav { gap: 4px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--fsc-border); }
+.ctrl-b:empty { display: none; }
 .tdwrap { position: relative; display: flex; border: 0; background: none; padding: 4px 8px; margin: 0 -4px; border-radius: 8px; cursor: pointer; text-align: left; }
 .tdwrap:hover, .tdwrap.open { background: var(--fsc-hover); }
 
@@ -414,6 +415,14 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .tdisp::after { content: ""; width: 7px; height: 7px; margin-left: -2px; align-self: center; border: solid var(--fsc-muted); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); flex: none; }
 .root.s-phone .ctrl .livebtn { order: -1; }
 .root.s-phone .ctrl .maxnav { order: -3; width: 100%; border-right: 0; justify-content: space-between; }
+/* Knopfreihe unter der Zeitleiste, mit Abstand zur Gestenleiste des Handys */
+.root.s-phone .ctrl-b { flex-wrap: nowrap; gap: 8px; padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.root.s-phone .ctrl-b .transport { flex: 1; min-width: 0; max-width: 300px; justify-content: space-between; }
+.root.s-phone .ctrl-b .ib { width: 44px; height: 44px; }
+.root.s-phone .ctrl-b .ib .i { width: 22px; height: 22px; }
+.root.s-phone .ctrl-b .play { width: 52px; height: 52px; }
+.root.s-phone .ctrl-b .play .i { width: 24px; height: 24px; }
+.root.s-phone .ctrl-b .pick.rate { height: 40px; }
 .root.s-phone .pop-it { height: 40px; }
 .root.s-phone .cal-d { height: 38px; }
 .root.s-phone .tl { height: 92px; }
@@ -430,7 +439,6 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .ev-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px; scrollbar-width: none; }
 .root.s-phone .ev-filters > * { flex: none; }
 .root.s-phone .ev-count { display: none; }
-.root.s-phone .ptz { bottom: 190px; right: 8px; }
-.root.s-phone .toast { bottom: 200px; }
+.root.s-phone .ptz { right: 8px; }
 ${CLIP_CSS}
 `;

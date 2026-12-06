@@ -381,17 +381,25 @@ const PlaybackMixin = {
         <button class="ib" data-action="max-step" data-dir="-1">${icon('left')}</button>
         <button class="ib" data-action="max-step" data-dir="1">${icon('right')}</button>
       </div>` : '';
-    box.innerHTML = `
-      ${maxNav}
+    const transport = `
       <div class="g transport">
         <button class="ib" data-action="prev-ev" title="${esc(t('prev_event'))}">${icon('prev')}</button>
         <button class="ib" data-action="skip" data-s="-10" title="${esc(t('back10'))}">${icon('back10')}</button>
         <button class="ib play" data-action="play"></button>
         <button class="ib" data-action="skip" data-s="10" title="${esc(t('fwd10'))}">${icon('fwd10')}</button>
         <button class="ib" data-action="next-ev" title="${esc(t('next_event'))}">${icon('next')}</button>
-      </div>
+      </div>`;
+    const rate = `
+      <button class="pick rate" data-action="pop-rate" title="${esc(t('speed'))}" aria-haspopup="listbox"><span class="pv">${esc(this._rateLabel(this._clock.rate))}</span>${icon('down')}</button>`;
+    // Handy: Knöpfe unter die Zeitleiste, damit unten am Rand (Gestenleiste) nichts gezogen wird
+    const phone = this._size === 'phone';
+    const bottom = this.$('.ctrl-b');
+    if (bottom) bottom.innerHTML = phone ? transport + rate : '';
+    box.innerHTML = `
+      ${maxNav}
+      ${phone ? '' : transport}
       <button class="tdwrap" data-action="pop-cal" title="${esc(t('date'))}" aria-haspopup="dialog"><span class="tdisp"></span></button>
-      <button class="pick rate" data-action="pop-rate" title="${esc(t('speed'))}" aria-haspopup="listbox"><span class="pv">${esc(this._rateLabel(this._clock.rate))}</span>${icon('down')}</button>
+      ${phone ? '' : rate}
       <div class="grow"></div>
       <div class="g date dpill">
         <button class="ib" data-action="day" data-dir="-1" title="${esc(t('prev_day'))}">${icon('left')}</button>

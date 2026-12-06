@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -2047,6 +2047,7 @@ fsc-live-view.loading .lv-spin { display: block; }
 .ctrl .play .i { width: 20px; height: 20px; }
 .ctrl .date { gap: 4px; }
 .ctrl .maxnav { gap: 4px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--fsc-border); }
+.ctrl-b:empty { display: none; }
 .tdwrap { position: relative; display: flex; border: 0; background: none; padding: 4px 8px; margin: 0 -4px; border-radius: 8px; cursor: pointer; text-align: left; }
 .tdwrap:hover, .tdwrap.open { background: var(--fsc-hover); }
 
@@ -2212,6 +2213,14 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .tdisp::after { content: ""; width: 7px; height: 7px; margin-left: -2px; align-self: center; border: solid var(--fsc-muted); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); flex: none; }
 .root.s-phone .ctrl .livebtn { order: -1; }
 .root.s-phone .ctrl .maxnav { order: -3; width: 100%; border-right: 0; justify-content: space-between; }
+/* Knopfreihe unter der Zeitleiste, mit Abstand zur Gestenleiste des Handys */
+.root.s-phone .ctrl-b { flex-wrap: nowrap; gap: 8px; padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.root.s-phone .ctrl-b .transport { flex: 1; min-width: 0; max-width: 300px; justify-content: space-between; }
+.root.s-phone .ctrl-b .ib { width: 44px; height: 44px; }
+.root.s-phone .ctrl-b .ib .i { width: 22px; height: 22px; }
+.root.s-phone .ctrl-b .play { width: 52px; height: 52px; }
+.root.s-phone .ctrl-b .play .i { width: 24px; height: 24px; }
+.root.s-phone .ctrl-b .pick.rate { height: 40px; }
 .root.s-phone .pop-it { height: 40px; }
 .root.s-phone .cal-d { height: 38px; }
 .root.s-phone .tl { height: 92px; }
@@ -2228,8 +2237,7 @@ fsc-live-view.loading .lv-spin { display: block; }
 .root.s-phone .ev-filters { flex-wrap: nowrap; overflow-x: auto; padding: 8px; scrollbar-width: none; }
 .root.s-phone .ev-filters > * { flex: none; }
 .root.s-phone .ev-count { display: none; }
-.root.s-phone .ptz { bottom: 190px; right: 8px; }
-.root.s-phone .toast { bottom: 200px; }
+.root.s-phone .ptz { right: 8px; }
 ${CLIP_CSS}
 `;
 
@@ -2368,9 +2376,16 @@ class FrigateSurveillanceCard extends HTMLElement {
     const el = this.$('.toast');
     if (!el) return;
     el.textContent = msg;
+    el.style.bottom = this._dockH(this._root) + 'px';
     el.classList.add('show');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  /** Abstand vom unteren Rand von `host` bis knapp über die Steuerleisten (für Einblendungen über dem Raster). */
+  _dockH(host) {
+    const g = this.$('.grid-wrap');
+    if (!host || !g) return 170;
+    return Math.max(10, Math.round(host.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom + 12));
   }
   _gridName() { return String(this._config.storage_key ?? '').trim() || 'default'; }
   _storeKey() { return 'fsc:' + this._gridName(); }
@@ -2489,6 +2504,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       <div class="grid-wrap"><div class="grid"></div></div>
       <div class="ctrl"></div>
       <div class="tl"></div>
+      <div class="ctrl ctrl-b"></div>
       <div class="ptz"></div>
     </main>
     <div class="scrim" data-action="close-drawers"></div>
@@ -3052,6 +3068,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       </div>` : ''}
       ${zoom ? `<div class="ptz-row"><button class="ib" data-ptz="zoom" data-arg="out" title="${esc(t('zoom_out'))}">${icon('zout')}</button><button class="ib" data-ptz="zoom" data-arg="in" title="${esc(t('zoom_in'))}">${icon('zin')}</button></div>` : ''}
       ${cam.ptz.presets.length ? `<select data-change="ptz-preset"><option value="">${esc(t('presets'))} …</option>${cam.ptz.presets.map((p) => `<option>${esc(p)}</option>`).join('')}</select>` : ''}`;
+    box.style.bottom = this._dockH(this.$('.main')) + 'px';
     box.classList.add('open');
     for (const b of box.querySelectorAll('[data-ptz]')) {
       const start = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } this._ptz(cam, b.dataset.ptz, b.dataset.arg); };
@@ -3748,17 +3765,25 @@ const PlaybackMixin = {
         <button class="ib" data-action="max-step" data-dir="-1">${icon('left')}</button>
         <button class="ib" data-action="max-step" data-dir="1">${icon('right')}</button>
       </div>` : '';
-    box.innerHTML = `
-      ${maxNav}
+    const transport = `
       <div class="g transport">
         <button class="ib" data-action="prev-ev" title="${esc(t('prev_event'))}">${icon('prev')}</button>
         <button class="ib" data-action="skip" data-s="-10" title="${esc(t('back10'))}">${icon('back10')}</button>
         <button class="ib play" data-action="play"></button>
         <button class="ib" data-action="skip" data-s="10" title="${esc(t('fwd10'))}">${icon('fwd10')}</button>
         <button class="ib" data-action="next-ev" title="${esc(t('next_event'))}">${icon('next')}</button>
-      </div>
+      </div>`;
+    const rate = `
+      <button class="pick rate" data-action="pop-rate" title="${esc(t('speed'))}" aria-haspopup="listbox"><span class="pv">${esc(this._rateLabel(this._clock.rate))}</span>${icon('down')}</button>`;
+    // Handy: Knöpfe unter die Zeitleiste, damit unten am Rand (Gestenleiste) nichts gezogen wird
+    const phone = this._size === 'phone';
+    const bottom = this.$('.ctrl-b');
+    if (bottom) bottom.innerHTML = phone ? transport + rate : '';
+    box.innerHTML = `
+      ${maxNav}
+      ${phone ? '' : transport}
       <button class="tdwrap" data-action="pop-cal" title="${esc(t('date'))}" aria-haspopup="dialog"><span class="tdisp"></span></button>
-      <button class="pick rate" data-action="pop-rate" title="${esc(t('speed'))}" aria-haspopup="listbox"><span class="pv">${esc(this._rateLabel(this._clock.rate))}</span>${icon('down')}</button>
+      ${phone ? '' : rate}
       <div class="grow"></div>
       <div class="g date dpill">
         <button class="ib" data-action="day" data-dir="-1" title="${esc(t('prev_day'))}">${icon('left')}</button>

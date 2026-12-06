@@ -95,7 +95,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 
 1. [`frigate-surveillance-card.js`](frigate-surveillance-card.js) herunterladen und nach `/config/www/` kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen:**
-   URL `/local/frigate-surveillance-card.js?v=2.3.0`, Typ **JavaScript-Modul**.
+   URL `/local/frigate-surveillance-card.js?v=2.3.1`, Typ **JavaScript-Modul**.
 3. Browser neu laden. Bei jeder neuen Version die Zahl hinter `?v=` erhöhen.
 
 ## Einrichten

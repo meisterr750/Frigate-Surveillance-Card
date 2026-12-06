@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 

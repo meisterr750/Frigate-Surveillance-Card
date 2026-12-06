@@ -134,9 +134,16 @@ class FrigateSurveillanceCard extends HTMLElement {
     const el = this.$('.toast');
     if (!el) return;
     el.textContent = msg;
+    el.style.bottom = this._dockH(this._root) + 'px';
     el.classList.add('show');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  /** Abstand vom unteren Rand von `host` bis knapp über die Steuerleisten (für Einblendungen über dem Raster). */
+  _dockH(host) {
+    const g = this.$('.grid-wrap');
+    if (!host || !g) return 170;
+    return Math.max(10, Math.round(host.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom + 12));
   }
   _gridName() { return String(this._config.storage_key ?? '').trim() || 'default'; }
   _storeKey() { return 'fsc:' + this._gridName(); }
@@ -255,6 +262,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       <div class="grid-wrap"><div class="grid"></div></div>
       <div class="ctrl"></div>
       <div class="tl"></div>
+      <div class="ctrl ctrl-b"></div>
       <div class="ptz"></div>
     </main>
     <div class="scrim" data-action="close-drawers"></div>
@@ -818,6 +826,7 @@ class FrigateSurveillanceCard extends HTMLElement {
       </div>` : ''}
       ${zoom ? `<div class="ptz-row"><button class="ib" data-ptz="zoom" data-arg="out" title="${esc(t('zoom_out'))}">${icon('zout')}</button><button class="ib" data-ptz="zoom" data-arg="in" title="${esc(t('zoom_in'))}">${icon('zin')}</button></div>` : ''}
       ${cam.ptz.presets.length ? `<select data-change="ptz-preset"><option value="">${esc(t('presets'))} …</option>${cam.ptz.presets.map((p) => `<option>${esc(p)}</option>`).join('')}</select>` : ''}`;
+    box.style.bottom = this._dockH(this.$('.main')) + 'px';
     box.classList.add('open');
     for (const b of box.querySelectorAll('[data-ptz]')) {
       const start = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } this._ptz(cam, b.dataset.ptz, b.dataset.arg); };
