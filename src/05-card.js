@@ -59,6 +59,8 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._onKey = this._onKey.bind(this);
     this._onWinResize = () => this._fitHeight();
     this._onVis = () => this._applyActive();
+    this._histId = Math.random().toString(36).slice(2);
+    this._onPop = this._onPop.bind(this);
   }
 
   /* ---------- HA-Schnittstelle ---------- */
@@ -101,10 +103,14 @@ class FrigateSurveillanceCard extends HTMLElement {
     window.addEventListener('resize', this._onWinResize);
     document.addEventListener('keydown', this._onKey);
     document.addEventListener('visibilitychange', this._onVis);
+    window.addEventListener('popstate', this._onPop);
+    // Über die HA-Seitenleiste zurückgekommen: Verlaufseintrag für offene Fenster neu anlegen
+    if (this._histOn && history.state?.fsc !== this._histId) { this._histOn = false; this._backSync(); }
     if (this._built) { this._startTimers(); this._fitHeight(); this._applyActive(); this._subscribe(); }
   }
   disconnectedCallback() {
     window.removeEventListener('resize', this._onWinResize);
+    window.removeEventListener('popstate', this._onPop);
     document.removeEventListener('keydown', this._onKey);
     document.removeEventListener('visibilitychange', this._onVis);
     this._stopTimers();
@@ -139,6 +145,48 @@ class FrigateSurveillanceCard extends HTMLElement {
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => el.classList.remove('show'), 2600);
   }
+  /* ---------- Zurück-Taste (Handy-App, Browser) ----------
+   * Solange etwas Schließbares offen ist (Menü, Fenster, große Kamera, Vollbild),
+   * liegt ein eigener Eintrag im Browser-Verlauf. „Zurück“ schließt dann die oberste
+   * Ebene, statt das Dashboard zu verlassen – wie bei den Dialogen von Home Assistant. */
+  _backTop() {
+    if (!this._root) return null;
+    if (this._pop) return () => this._closePop();
+    if (this.$('.modal-host')?.lastElementChild) return () => this._closeModal();
+    if (this._size !== 'desktop' && this._root.classList.contains('alerts-open')) return () => this._a_close_drawers();
+    if (this._max) return () => this._unmax();
+    if (this._root.classList.contains('pfs')) {
+      return () => { const b = this.$('[data-action="fullscreen"]'); if (b) this._a_fullscreen(b); };
+    }
+    return null;
+  }
+  /** Verlauf an den Zustand anpassen – gebündelt, damit Schließen+Öffnen im selben Schritt nichts auslöst. */
+  _backSync() {
+    if (this._backQ) return;
+    this._backQ = true;
+    queueMicrotask(() => {
+      this._backQ = false;
+      const want = this.isConnected && !!this._backTop();
+      if (want && !this._histOn) {
+        // Im Karteneditor bzw. über einem HA-Dialog den Verlauf nicht anfassen
+        if (this.preview || history.state?.dialog) return;
+        history.pushState({ fsc: this._histId }, '');
+        this._histOn = true;
+      } else if (!want && this._histOn && this.isConnected) {
+        this._histOn = false;
+        if (history.state?.fsc === this._histId) { this._histSkip = Date.now(); history.back(); }
+      }
+    });
+  }
+  _onPop(e) {
+    if (this._histSkip && Date.now() - this._histSkip < 1000) { this._histSkip = 0; return; }
+    // Noch auf dem eigenen Eintrag (z. B. ein HA-Dialog darüber wurde geschlossen)
+    if (!this._histOn || e.state?.fsc === this._histId) return;
+    this._histOn = false;
+    this._backTop()?.();
+    this._backSync();
+  }
+
   /** Abstand vom unteren Rand von `host` bis knapp über die Steuerleisten (für Einblendungen über dem Raster). */
   _dockH(host) {
     const g = this.$('.grid-wrap');
@@ -214,6 +262,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._edit = false;
     this._gal = null;
     if (full) this.shadowRoot.innerHTML = '';
+    this._backSync();
   }
 
   _buildCameras() {
@@ -715,6 +764,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._renderEditBar();
     this._renderCtrl();
     this._tlEnsureData();
+    this._backSync();
   }
   _unmax() {
     const prev = this._max;
@@ -725,6 +775,7 @@ class FrigateSurveillanceCard extends HTMLElement {
     this._renderEditBar();
     this._renderCtrl();
     this._tlEnsureData();
+    this._backSync();
   }
   _maxStep(dir) {
     const list = this._grid.slots.filter(Boolean);
@@ -766,7 +817,7 @@ class FrigateSurveillanceCard extends HTMLElement {
   _a_edit() {
     if (!this._isAdmin()) return;
     this._edit = !this._edit;
-    if (this._edit && this._max) this._max = null;
+    if (this._edit && this._max) { this._max = null; this._backSync(); }
     this._renderEditBar();
     this._renderGrid();
     this._renderCtrl();
@@ -961,13 +1012,13 @@ class FrigateSurveillanceCard extends HTMLElement {
 
   _a_toggle_alerts() {
     if (this._size === 'phone') { this._openGallery(); return; }
-    if (this._size === 'tablet') { this._root.classList.toggle('alerts-open'); return; }
+    if (this._size === 'tablet') { this._root.classList.toggle('alerts-open'); this._backSync(); return; }
     this._alertsOpen = !this._alertsOpen;
     this._root.classList.toggle('alerts-open', this._alertsOpen);
     this._store({ alerts: this._alertsOpen });
     setTimeout(() => this._updateScrollMode(), 250);
   }
-  _a_close_drawers() { this._root.classList.remove('alerts-open'); }
+  _a_close_drawers() { this._root.classList.remove('alerts-open'); this._backSync(); }
   _a_fullscreen(el) {
     const r = this._root;
     const exit = () => {
@@ -975,9 +1026,10 @@ class FrigateSurveillanceCard extends HTMLElement {
       r.classList.remove('pfs');
       el.innerHTML = icon('fs');
       setTimeout(() => this._fitHeight(), 100);
+      this._backSync();
     };
     if (document.fullscreenElement || r.classList.contains('pfs')) { exit(); return; }
-    const done = () => { el.innerHTML = icon('fsExit'); };
+    const done = () => { el.innerHTML = icon('fsExit'); this._backSync(); };
     if (r.requestFullscreen) {
       r.requestFullscreen().then(() => {
         r.style.setProperty('--fsc-height', '100vh');

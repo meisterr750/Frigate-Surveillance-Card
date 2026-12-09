@@ -488,6 +488,7 @@ const PlaybackMixin = {
     this._pop = { el, anchor, kind, off };
     anchor.classList.add('open');
     anchor.setAttribute('aria-expanded', 'true');
+    this._backSync();
     return el;
   },
   /** Über dem Auslöser einblenden (Steuerleiste ist unten), sonst darunter. */
@@ -514,6 +515,7 @@ const PlaybackMixin = {
     p.anchor.classList.remove('open');
     p.anchor.setAttribute('aria-expanded', 'false');
     p.el.remove();
+    this._backSync();
   },
   _a_pop_rate(el) {
     if (this._pop?.anchor === el) { this._closePop(); return; }

@@ -12,6 +12,7 @@ const EventsMixin = {
     bg.dataset.kind = kind || '';
     bg.innerHTML = `<div class="modal ${cls || ''}">${html}</div>`;
     host.appendChild(bg);
+    this._backSync();
     return bg;
   },
   _closeModal() {
@@ -22,6 +23,7 @@ const EventsMixin = {
     if (kind === 'event') { this._evPlayer?.stop(); this._evPlayer = null; this._modalEv = null; this._evModal = null; }
     if (kind === 'gallery') { this._galIO?.disconnect(); this._galEl = null; }
     top.remove();
+    this._backSync();
   },
   _closeAllModals() {
     while (this.$('.modal-host')?.lastElementChild) this._closeModal();

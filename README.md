@@ -95,7 +95,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 
 1. [`frigate-surveillance-card.js`](frigate-surveillance-card.js) herunterladen und nach `/config/www/` kopieren.
 2. **Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen:**
-   URL `/local/frigate-surveillance-card.js?v=2.3.1`, Typ **JavaScript-Modul**.
+   URL `/local/frigate-surveillance-card.js?v=2.3.2`, Typ **JavaScript-Modul**.
 3. Browser neu laden. Bei jeder neuen Version die Zahl hinter `?v=` erhöhen.
 
 ## Einrichten
@@ -155,7 +155,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 | Bildzoom zurücksetzen | Anzeige „2,0× ✕“ unten links in der Kachel | ebenso |
 | Kamera für die Aufnahmespur wählen (■ in der Zeitleiste) | Kachel anklicken | Kachel antippen |
 | Raster bearbeiten (nur Admins) | Stift oben | Stift oben |
-| Schließen / Verkleinern | Esc | „Übersicht“ |
+| Schließen / Verkleinern | Esc oder „Zurück“ im Browser | Zurück-Taste bzw. -Geste oder „Übersicht“ |
 
 ## Fehlersuche
 
