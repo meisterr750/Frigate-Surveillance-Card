@@ -13,7 +13,7 @@ Ein Paket, zwei Karten:
 - **Frigate Kamera** – eine kleine Karte für eine einzelne Kamera, die du in jedes Dashboard
   einbauen kannst. Eine verbesserte Alternative zur Bildkarte von Home Assistant.
 
-![Überwachungszentrale mit Raster, Zeitleiste und Ereignisleiste](docs/images/live.png)
+![Überwachungszentrale mit Raster, Zeitleiste und Ereignisleiste](docs/images/live.jpg)
 <sub>Die Bilder zeigen simulierte Testkameras.</sub>
 
 ## Funktionen auf einen Blick
@@ -39,13 +39,13 @@ Ein Paket, zwei Karten:
 
 | Raster bearbeiten | Ereignis-Galerie |
 |---|---|
-| ![Raster bearbeiten](docs/images/edit.png) | ![Ereignis-Galerie](docs/images/gallery.png) |
+| ![Raster bearbeiten](docs/images/edit.jpg) | ![Ereignis-Galerie](docs/images/gallery.jpg) |
 | **Ereignis ansehen** | **Handy** |
-| ![Ereignis-Viewer](docs/images/event.png) | <img src="docs/images/phone.png" alt="Handy-Ansicht" width="300"> |
+| ![Ereignis-Viewer](docs/images/event.jpg) | <img src="docs/images/phone.jpg" alt="Handy-Ansicht" width="300"> |
 
 ### Frigate Kamera (einzelne Kamera)
 
-![Drei Kamera-Karten](docs/images/camera-card.png)
+![Drei Kamera-Karten](docs/images/camera-card.jpg)
 
 - **Live-Bild** mit Kameraname und Status: REC, Bewegung und erkannte Objekte.
 - **Vollbild**, Ton, Standbild speichern und **PTZ-Steuerung** (falls die Kamera das kann).
@@ -114,7 +114,7 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
    | **Live-Bild** | Art der Live-Wiedergabe, Live oder Standbilder im Raster, Höchstzahl Live-Videos, Standbild-Intervall, Bildausschnitt |
    | **Kamera-Optionen** | pro Kamera: Anzeigename, eigene Live-Wiedergabe, go2rtc-Stream-Name |
    | **Ereignisse** | Ereignisleiste, Anzahl, Objektfilter, Galeriebilder, Clip-Länge |
-   | **Darstellung** | Zeitraum der Zeitleiste, Farben, Sprache, Höhe |
+   | **Darstellung** | Zeitraum der Zeitleiste, Vorschaubild beim Überfahren der Zeitleiste, Farben, Sprache, Höhe |
    | **Erweitert** | Kameras ausblenden, Raster-Name (für verschiedene Raster auf mehreren Dashboards), hls.js |
 
 4. Speichern und in der Karte auf das **Stift-Symbol** tippen, um das Raster einzurichten
@@ -156,6 +156,12 @@ Neue Versionen erscheinen danach als Update in Home Assistant.
 | Kamera für die Aufnahmespur wählen (■ in der Zeitleiste) | Kachel anklicken | Kachel antippen |
 | Raster bearbeiten (nur Admins) | Stift oben | Stift oben |
 | Schließen / Verkleinern | Esc oder „Zurück“ im Browser | Zurück-Taste bzw. -Geste oder „Übersicht“ |
+
+> **Kurz zurückspulen im Live-Bild:** Frigate speichert Aufnahmen in Stücken von etwa
+> 10 Sekunden, das neueste Stück ist erst einige Sekunden später fertig. Drückst du im Live-Bild
+> „−10 s“, startet die Wiedergabe deshalb etwa 20–25 Sekunden vor Live und läuft dann ohne
+> Unterbrechung zeitversetzt weiter. „+10 s“ über die neueste Aufnahme hinaus oder der
+> „Live“-Knopf bringen dich zurück zum Live-Bild.
 
 ## Fehlersuche
 
@@ -205,6 +211,7 @@ gallery_image: thumbnail       # thumbnail | snapshot
 clip_pre: 5
 clip_post: 5
 timeline_hours: 6
+timeline_preview: true         # Vorschaubild beim Überfahren der Zeitleiste
 theme: dark                    # dark | ha
 language: de                   # de | en (Standard: wie Home Assistant)
 height: auto                   # oder z. B. 900px / 100vh
