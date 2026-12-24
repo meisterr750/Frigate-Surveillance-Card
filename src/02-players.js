@@ -342,6 +342,14 @@ class FscLiveView extends HTMLElement {
     this._streamBox.replaceChildren();
   }
 
+  /** Element mit dem gerade sichtbaren Bild (als Standbild beim Umschalten auf Aufnahmen). */
+  frameEl() {
+    const ok = (el) => el && ((el.videoWidth && el.readyState >= 2) || (el.naturalWidth && el.complete));
+    const hs = this._haStream?.shadowRoot;
+    const player = hs?.querySelector('ha-hls-player, ha-web-rtc-player');
+    return [this._video, player?.shadowRoot?.querySelector('video'), hs?.querySelector('img'), this._poster].find(ok) || null;
+  }
+
   /** Aktuelles Bild als Blob-URL (für Download). */
   snapshotUrl() {
     const pic = this._hass?.states?.[this.cam.id]?.attributes?.entity_picture;

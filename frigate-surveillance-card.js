@@ -7,7 +7,7 @@
 (() => {
 'use strict';
 
-const VERSION = '2.3.2';
+const VERSION = '2.3.3';
 const TAG = 'frigate-surveillance-card';
 const LIVE_TAG = 'fsc-live-view';
 
@@ -820,6 +820,14 @@ class FscLiveView extends HTMLElement {
     this._video = null;
     this._haStream = null;
     this._streamBox.replaceChildren();
+  }
+
+  /** Element mit dem gerade sichtbaren Bild (als Standbild beim Umschalten auf Aufnahmen). */
+  frameEl() {
+    const ok = (el) => el && ((el.videoWidth && el.readyState >= 2) || (el.naturalWidth && el.complete));
+    const hs = this._haStream?.shadowRoot;
+    const player = hs?.querySelector('ha-hls-player, ha-web-rtc-player');
+    return [this._video, player?.shadowRoot?.querySelector('video'), hs?.querySelector('img'), this._poster].find(ok) || null;
   }
 
   /** Aktuelles Bild als Blob-URL (für Download). */
@@ -2029,8 +2037,9 @@ fsc-live-view.loading .lv-spin { display: block; }
 
 /* Aufnahme-Kachel */
 .rt { position: absolute; inset: 0; background: #000; }
-.rt video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fsc-fit, contain); }
-.rt.loading .spinner, .rt.buffering:not(.nodata) .spinner { display: block; }
+.rt video, .rt .rt-frz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fsc-fit, contain); }
+.rt video.rt-sb { visibility: hidden; }
+.rt.loading .spinner, .rt.buffering:not(.nodata) .spinner, .rt.edgewait .spinner { display: block; }
 .rt-msg { position: absolute; inset: 0; display: none; place-items: center; color: #9aa3ad; font-size: 13px; background: rgba(0,0,0,.55); z-index: 1; }
 .rt.nodata .rt-msg { display: grid; }
 .tile.rec .t-name::before { content: "▶ "; color: var(--fsc-accent); }
@@ -3446,7 +3455,32 @@ function segPos(w, t) {
     if (t < sg.s) return { inSeg: false, vt: sg.off, next: sg.s };
     if (t < sg.e) return { inSeg: true, vt: sg.off + (t - sg.s) };
   }
-  return { inSeg: false, vt: null, next: null };
+  // Hinter der letzten Aufnahme: auf deren letztem Bild stehen bleiben
+  const last = w.segs[w.segs.length - 1];
+  return { inSeg: false, vt: last ? Math.max(0, last.off + (last.e - last.s) - 0.1) : null, next: null };
+}
+
+/** Wie weit ein Aufnahmefenster vor bzw. hinter der Zielzeit geladen wird (Sekunden). */
+const REC_BACK = 600;
+const REC_AHEAD = 1200;
+/** Nahe am Live-Bild: neue Frigate-Abschnitte nachladen, sobald weniger als so viele Sekunden übrig sind. */
+const EXT_AHEAD = 12;
+/** Höchstens so oft (ms) nach neuen Abschnitten fragen. */
+const EXT_POLL = 3000;
+/** So lange (ms) am Ende der Aufnahme auf den nächsten Abschnitt warten, bevor es zu Live geht. */
+const EDGE_WAIT = 20000;
+/** Aus dem Live-Bild mindestens so weit (s) zurück, damit die Wiedergabe nicht ständig auf Frigate warten muss. */
+const LIVE_MARGIN = 10;
+
+/** Warten, bis cond() erfüllt ist (geprüft bei jedem ev-Ereignis), höchstens ms. */
+function waitMedia(v, cond, ev, ms) {
+  return new Promise((res) => {
+    if (cond()) return res();
+    const done = () => { clearTimeout(to); v.removeEventListener(ev, chk); res(); };
+    const chk = () => { if (cond()) done(); };
+    const to = setTimeout(done, ms);
+    v.addEventListener(ev, chk);
+  });
 }
 
 function clipSegments(segs, start, end) {
@@ -3482,32 +3516,165 @@ class RecTile {
     this.cam = cam;
     const el = document.createElement('div');
     el.className = 'rt';
-    el.innerHTML = `<video playsinline muted preload="auto"></video><div class="rt-msg"></div><div class="spinner"></div>`;
+    // Zwei Videos: eines spielt, das zweite lädt nahe am Live-Bild im Hintergrund neue Abschnitte und wird dann nahtlos getauscht
+    el.innerHTML = `<video playsinline muted preload="auto"></video><video class="rt-sb" playsinline muted preload="auto"></video><canvas class="rt-frz" hidden></canvas><div class="rt-msg"></div><div class="spinner"></div>`;
     this.el = el;
-    this.video = el.querySelector('video');
-    this.video.muted = true;
-    this.video.playsInline = true;
-    this.video.style.objectFit = card._config.fit;
+    const [v1, v2] = el.querySelectorAll('video');
+    this.video = v1;
+    this.sbVideo = v2;
+    this.frz = el.querySelector('canvas');
+    this.frz.style.objectFit = card._config.fit;
     this.msg = el.querySelector('.rt-msg');
-    this.player = new RecPlayer(this.video, card);
+    this.player = new RecPlayer(v1, card);
+    this.sbPlayer = new RecPlayer(v2, card);
     this.win = null;
     this.loading = false;
     this.noData = false;
+    this.atEdge = false;
+    this.edgeWait = false;
+    this.edgeSince = 0;
     this.token = 0;
-    this.video.addEventListener('waiting', () => el.classList.add('buffering'));
-    this.video.addEventListener('playing', () => el.classList.remove('buffering'));
-    this.video.addEventListener('canplay', () => el.classList.remove('buffering'));
-    this.video.addEventListener('error', () => {
-      if (this.loading || !this.win || this.win.empty) return;
+    this.waitSince = 0;
+    for (const v of [v1, v2]) {
+      v.muted = true;
+      v.playsInline = true;
+      v.style.objectFit = card._config.fit;
+      this._bind(v);
+    }
+  }
+
+  /** Ereignisse eines Videos – zählen nur, solange es das sichtbare ist. */
+  _bind(v) {
+    const el = this.el;
+    const ready = () => {
+      if (v !== this.video) return;
+      el.classList.remove('buffering');
+      this.waitSince = 0;
+      if (v.readyState >= 2) this.stalls = 0;
+      if (!this.loading && v.readyState >= 2) this._unfreeze();
+    };
+    v.addEventListener('waiting', () => {
+      if (v !== this.video) return;
+      el.classList.add('buffering');
+      if (!this.waitSince) this.waitSince = Date.now();
+    });
+    v.addEventListener('playing', ready);
+    v.addEventListener('canplay', ready);
+    v.addEventListener('seeked', ready);
+    v.addEventListener('error', () => {
+      if (v !== this.video || this.loading || !this.win || this.win.empty) return;
       this.win = { start: this.win.start, end: this.win.end, empty: true, failed: true };
-      card._syncTile(this);
+      this._unfreeze();
+      this.card._syncTile(this);
     });
   }
 
+  /** Ende des letzten geladenen Abschnitts (Wanduhrzeit). */
+  lastEnd() {
+    const s = this.win?.segs;
+    return s?.length ? s[s.length - 1].e : null;
+  }
+
+  _setEdge(atEdge, wait) {
+    this.atEdge = atEdge;
+    this.edgeWait = wait;
+    this.el.classList.toggle('edgewait', wait);
+  }
+
+  /**
+   * Nahe am Live-Bild: nachsehen, ob Frigate neue Abschnitte gespeichert hat. Wenn ja, das
+   * Fenster im zweiten Video laden, auf die aktuelle Zeit stellen und ohne Ruckler tauschen.
+   */
+  async _extend() {
+    const w = this.win;
+    if (this.extending || this.loading || !w || w.empty || !w.segs || (this.extFails || 0) >= 3) return;
+    if (Date.now() - (this.lastPoll || 0) < EXT_POLL) return;
+    this.extending = true;
+    this.lastPoll = Date.now();
+    const token = this.token;
+    const card = this.card, api = card.api, cam = this.cam;
+    const sb = this.sbVideo, sbp = this.sbPlayer;
+    let swapped = false, started = false;
+    try {
+      const prevEnd = this.lastEnd() ?? w.start;
+      const t0 = card._clock.t;
+      // Fensteranfang beibehalten, damit die Zeitachse im Video gleich bleibt; nur sehr lange Fenster neu ansetzen
+      const start = t0 - w.start > REC_BACK + REC_AHEAD ? Math.floor(t0 - REC_BACK) : w.start;
+      const end = Math.floor(nowS());
+      const segs = await api.recordings(cam.instance, cam.frigate, start, end);
+      if (token !== this.token) return;
+      segs.sort((a, b) => a.start_time - b.start_time);
+      const cs = clipSegments(segs, start, end);
+      if (!cs?.length || cs[cs.length - 1].e <= prevEnd + 0.5) return; // noch nichts Neues
+      const win = { start, end, segs: cs, openEnd: true, loadedAt: nowS() };
+      const at = () => segPos(win, card._clock.t).vt ?? 0;
+      started = true;
+      const used = await sbp.load([{ kind: 'hls', path: api.pVodRange(cam.instance, cam.frigate, start, end), offset: at() + 0.3, win }]);
+      if (!used || token !== this.token) return;
+      await waitMedia(sb, () => sb.readyState >= 3, 'canplay', 8000);
+      if (token !== this.token || sb.readyState < 2) return;
+      const vt = at();
+      if (Math.abs(sb.currentTime - vt) > 0.15) {
+        sb.currentTime = vt;
+        await waitMedia(sb, () => !sb.seeking && sb.readyState >= 2, 'seeked', 3000);
+      }
+      if (token !== this.token || sb.readyState < 2 || card._mode !== 'rec') return;
+      this.extFails = 0;
+      this._swap(win);
+      swapped = true;
+    } catch (e) {
+      this.extFails = (this.extFails || 0) + 1;
+    } finally {
+      this.extending = false;
+      if (started && !swapped && this.sbVideo === sb) sbp.stop();
+    }
+  }
+
+  _swap(win) {
+    const old = this.video, oldP = this.player, nv = this.sbVideo;
+    nv.muted = old.muted;
+    nv.volume = old.volume;
+    nv.playbackRate = old.playbackRate;
+    this.video = nv;
+    this.player = this.sbPlayer;
+    this.sbVideo = old;
+    this.sbPlayer = oldP;
+    this.win = win;
+    nv.classList.remove('rt-sb');
+    old.classList.add('rt-sb');
+    try { old.pause(); } catch (e) { /* ignore */ }
+    this.el.classList.remove('buffering');
+    this.waitSince = 0;
+    this.edgeSince = 0;
+    this._setEdge(false, false);
+    this._unfreeze();
+    this.card._syncTile(this);
+    // Altes Video erst leeren, wenn das neue sicher zu sehen ist
+    const tok = oldP.token;
+    setTimeout(() => { if (this.sbVideo === old && oldP.token === tok) oldP.stop(); }, 500);
+  }
+
+  /** Letztes Bild stehen lassen, während neu geladen wird (sonst kurz schwarz). */
+  freeze(src) {
+    const s = src || this.video;
+    const w = s?.videoWidth || s?.naturalWidth, h = s?.videoHeight || s?.naturalHeight;
+    if (!w || !h || (s.readyState != null && s.readyState < 2)) return;
+    try {
+      this.frz.width = w;
+      this.frz.height = h;
+      this.frz.getContext('2d').drawImage(s, 0, 0, w, h);
+      this.frz.hidden = false;
+    } catch (e) { /* ignore */ }
+  }
+  _unfreeze() { this.frz.hidden = true; }
+
   isBuffering() {
     if (this.loading) return Date.now() - this.loadStart < 12000;
-    if (!this.win || this.win.empty || this.noData) return false;
-    return this.video.readyState < 3 && Date.now() - (this.lastSeek || 0) < 12000;
+    if (this.edgeWait) return true; // wartet auf den nächsten Frigate-Abschnitt
+    if (!this.win || this.win.empty || this.noData || this.atEdge) return false;
+    if (this.video.readyState >= 3) return false;
+    // Nach einem Sprung oder wenn das Video hängt: Uhr anhalten, aber höchstens 12 s
+    return Date.now() - Math.max(this.lastSeek || 0, this.waitSince || 0) < 12000;
   }
 
   /** Nächste Zeit, ab der es Aufnahmen geben könnte (für das Überspringen von Lücken). */
@@ -3532,7 +3699,8 @@ class RecTile {
     try { v.currentTime = vt; this.lastSeek = Date.now(); } catch (e) { /* ignore */ }
   }
 
-  sync(t, playing, rate) {
+  /** held: die gemeinsame Uhr steht kurz (eine andere Kachel puffert) – dann mit anhalten statt wegzulaufen. */
+  sync(t, playing, rate, held = false) {
     if (this.loading || t == null) return;
     const w = this.win;
     const v = this.video;
@@ -3541,11 +3709,28 @@ class RecTile {
       return;
     }
     if (w.empty) {
+      this.atEdge = false;
       this.setMsg(this.card.t(w.failed ? 'playback_error' : 'no_recording_short'));
       if (!v.paused) v.pause();
       return;
     }
     const p = segPos(w, t);
+    if (!p.inSeg && p.next == null && w.openEnd) {
+      // Hinter der neuesten Aufnahme: Frigate legt Aufnahmen erst mit einigen
+      // Sekunden Verzögerung ab. Auf dem letzten Bild warten (Uhr hält an) und
+      // nachladen, sobald der nächste Abschnitt da ist – keine „Keine Aufnahme“-Meldung.
+      this.setMsg('');
+      if (!v.paused) v.pause();
+      this.seekTo(p.vt, 0.3);
+      if (!playing) { this.edgeSince = 0; this._setEdge(true, false); return; }
+      if (!this.edgeSince) this.edgeSince = Date.now();
+      const giveUp = Date.now() - this.edgeSince > EDGE_WAIT;
+      this._setEdge(giveUp, !giveUp);
+      this._extend();
+      return;
+    }
+    this.edgeSince = 0;
+    this._setEdge(false, false);
     if (!p.inSeg) {
       // Kurze Lücken zwischen zwei Frigate-Abschnitten nur überbrücken, ohne „Keine Aufnahme“ aufblitzen zu lassen
       if (!(p.next != null && p.next - t <= 2.5 && !this.noData)) this.setMsg(this.card.t('no_recording_short'));
@@ -3554,23 +3739,46 @@ class RecTile {
       return;
     }
     this.setMsg('');
-    this.seekTo(p.vt, playing ? Math.max(1.5, rate * 0.6) : 0.25);
+    // Kommt das Video nach dem Laden nicht in Gang (schwarzes Bild): einmal neu laden, dann Fehler zeigen
+    if (v.readyState < 2 && !v.seeking && Date.now() - Math.max(this.lastSeek || 0, this.waitSince || 0) > 15000) {
+      this.stalls = (this.stalls || 0) + 1;
+      if (this.stalls <= 1) { this.load(t); return; }
+      this.win = { start: w.start, end: w.end, empty: true, failed: true };
+      this._unfreeze();
+      this.setMsg(this.card.t('playback_error'));
+      return;
+    }
+    const run = playing && !held;
+    this.seekTo(p.vt, run ? Math.max(1.5, rate * 0.6) : 0.25);
     if (v.playbackRate !== rate) v.playbackRate = rate;
-    if (playing && v.paused) v.play().catch(() => {});
-    else if (!playing && !v.paused) v.pause();
+    if (run && v.paused) v.play().catch(() => {});
+    else if (!run && !v.paused) v.pause();
+    // Kurz vor dem Ende der geladenen Abschnitte schon nach neuen fragen
+    if (playing && w.openEnd && w.segs) {
+      const le = this.lastEnd();
+      if (le != null && le - t < EXT_AHEAD) this._extend();
+    }
   }
 
   async load(t) {
     const token = ++this.token;
+    if (this.frz.hidden) this.freeze();
     this.loading = true;
     this.loadStart = Date.now();
+    this.edgeSince = 0;
+    this._setEdge(false, false);
+    this.extFails = 0;
     this.el.classList.add('loading');
     this.setMsg('');
     const card = this.card, api = card.api, cam = this.cam;
     const n = nowS();
-    const start = Math.floor(t - 5);
-    const endH = Math.max(start + 1, Math.min(Math.ceil(t + 1200), Math.floor(n)));
-    const endM = Math.max(start + 1, Math.min(Math.ceil(t + 600), Math.floor(n)));
+    // Großzügig vor der Zielzeit laden, damit „10 s zurück“ nur im Video springt
+    const start = Math.floor(t - REC_BACK);
+    const endH = Math.max(start + 1, Math.min(Math.ceil(t + REC_AHEAD), Math.floor(n)));
+    const openEnd = endH >= Math.floor(n) - 1;
+    // MP4 nur als Rückfallebene – klein halten, die Datei wird ganz geladen
+    const startM = Math.floor(t - 5);
+    const endM = Math.max(startM + 1, Math.min(Math.ceil(t + 600), Math.floor(n)));
     let segs = null;
     try {
       segs = await api.recordings(cam.instance, cam.frigate, start, endH);
@@ -3580,21 +3788,23 @@ class RecTile {
     const done = () => {
       this.loading = false;
       this.el.classList.remove('loading');
+      if (this.win?.empty || this.video.readyState >= 2) this._unfreeze();
       card._syncTile(this);
     };
+    const loadedAt = nowS();
     const segsH = clipSegments(segs, start, endH);
     if (segsH && !segsH.length) {
       this.player.stop();
-      this.win = { start, end: Math.max(endH, start + 30), empty: true };
+      this.win = { start, end: Math.max(endH, Math.ceil(t) + 30), empty: true, openEnd, loadedAt };
       done();
       return;
     }
-    const winH = { start, end: endH, segs: segsH };
-    const winM = { start, end: endM, segs: clipSegments(segs, start, endM) };
+    const winH = { start, end: endH, segs: segsH, openEnd, loadedAt };
+    const winM = { start: startM, end: endM, segs: clipSegments(segs, startM, endM), openEnd: endM >= Math.floor(n) - 1, loadedAt };
     const anchor = segsH && t < segsH[0].s ? segsH[0].s : t;
     const sources = [
       { kind: 'hls', path: api.pVodRange(cam.instance, cam.frigate, start, endH), offset: segPos(winH, anchor).vt ?? 0, win: winH },
-      { kind: 'mp4', path: api.pClipMp4(cam.instance, cam.frigate, start, endM), offset: segPos(winM, anchor).vt ?? 0, win: winM },
+      { kind: 'mp4', path: api.pClipMp4(cam.instance, cam.frigate, startM, endM), offset: segPos(winM, anchor).vt ?? 0, win: winM },
     ];
     try {
       const used = await this.player.load(sources);
@@ -3603,7 +3813,7 @@ class RecTile {
       this.lastSeek = Date.now();
     } catch (e) {
       if (token !== this.token) return;
-      this.win = { start, end: Math.max(endH, start + 60), empty: true, failed: true };
+      this.win = { start, end: Math.max(endH, Math.ceil(t) + 60), empty: true, failed: true };
     }
     done();
   }
@@ -3611,6 +3821,7 @@ class RecTile {
   destroy() {
     this.token++;
     this.player.stop();
+    this.sbPlayer.stop();
     this.el.remove();
   }
 }
@@ -4053,11 +4264,11 @@ const PlaybackMixin = {
     return r;
   },
   _syncTile(r) {
-    if (this._mode === 'rec' && this._recs.get(r.cam.id) === r) r.sync(this._clock.t, this._clock.playing, this._clock.rate);
+    if (this._mode === 'rec' && this._recs.get(r.cam.id) === r) r.sync(this._clock.t, this._clock.playing, this._clock.rate, this._held);
   },
   _syncRecs() {
     if (this._mode !== 'rec') return;
-    for (const r of this._recs.values()) r.sync(this._clock.t, this._clock.playing, this._clock.rate);
+    for (const r of this._recs.values()) r.sync(this._clock.t, this._clock.playing, this._clock.rate, this._held);
   },
 
   _startClock() {
@@ -4076,11 +4287,15 @@ const PlaybackMixin = {
     const dt = Math.min(1, (p - this._clockLast) / 1000);
     this._clockLast = p;
     const recs = [...this._recs.values()];
+    // Puffert eine Kachel oder wartet sie auf den nächsten Abschnitt, halten alle gemeinsam an
+    this._held = c.playing && !this._timeline.dragging && recs.some((r) => r.isBuffering());
     if (c.playing && !this._timeline.dragging) {
-      if (!recs.some((r) => r.isBuffering())) c.t += dt * c.rate;
-      // Alle Kacheln ohne Aufnahme? → zur nächsten Aufnahme springen
-      if (recs.length && recs.every((r) => r.noData && !r.loading)) {
-        const next = Math.min(...recs.map((r) => r.nextData(c.t)).filter((x) => x != null));
+      if (!this._held) c.t += dt * c.rate;
+      if (recs.length && recs.every((r) => (r.noData || r.atEdge) && !r.loading)) {
+        // Bei der neuesten Aufnahme angekommen (der Rest ist noch nicht gespeichert) → Live
+        if (recs.every((r) => r.atEdge || (r.win?.empty && r.win.openEnd))) { this._goLive(); return; }
+        // Sonst über Lücken zur nächsten Aufnahme springen
+        const next = Math.min(...recs.filter((r) => !r.atEdge).map((r) => r.nextData(c.t)).filter((x) => x != null));
         if (isFinite(next) && next > c.t + 1) c.t = next;
       }
       if (c.t >= nowS() - 2) { this._goLive(); return; }
@@ -4104,6 +4319,11 @@ const PlaybackMixin = {
     else if (wasLive) this._clock.playing = true;
     if (wasLive) {
       this._ptzCam = null;
+      // Live-Bild als Standbild übernehmen, bis die Aufnahme geladen ist (statt schwarz)
+      for (const id of this._gridCams()) {
+        const src = this._lives.get(id)?.frameEl?.();
+        if (src) this._recTile(id).freeze(src);
+      }
       this._renderGrid();
     } else this._syncRecs();
     this._timeline.setPlayhead(t, false);
@@ -4123,7 +4343,7 @@ const PlaybackMixin = {
   },
 
   _togglePlay() {
-    if (this._mode === 'live') { this._seek(nowS() - 5, { playing: false }); return; }
+    if (this._mode === 'live') { this._seekFromLive(-0.5, false); return; }
     this._clock.playing = !this._clock.playing;
     this._clockLast = performance.now();
     this._syncRecs();
@@ -4131,8 +4351,58 @@ const PlaybackMixin = {
   },
 
   _skip(d) {
-    const base = this._mode === 'live' ? nowS() : this._clock.t;
-    this._seek(base + d, { playing: this._mode === 'live' ? true : this._clock.playing });
+    if (this._mode === 'live') {
+      if (d < 0) this._seekFromLive(d, true);
+      return;
+    }
+    const t = this._clock.t + d;
+    const n = nowS();
+    if (d > 0 && t > n - 60) {
+      // Vorspulen über die neueste gespeicherte Aufnahme hinaus → Live
+      const ends = [...this._recs.values()].map((r) => (r.win?.openEnd ? r.lastEnd() : null)).filter((e) => e != null && e > n - 60);
+      if (ends.length && t > Math.min(...ends) + 1) { this._goLive(); return; }
+    }
+    this._seek(t, { playing: this._clock.playing });
+  },
+
+  /**
+   * Ende der neuesten gespeicherten Aufnahme – über alle sichtbaren Kameras das früheste,
+   * damit jede Kachel ab der Zielzeit Material hat (Frigate speichert je Kamera unterschiedlich schnell).
+   */
+  async _latestRec() {
+    const n = nowS();
+    const ends = await Promise.all(this._gridCams().map(async (id) => {
+      const cam = this.cam(id);
+      if (!cam) return null;
+      try {
+        const segs = await this.api.recordings(cam.instance, cam.frigate, n - 300, n);
+        const e = Math.max(...segs.map((s) => s.end_time));
+        return isFinite(e) ? e : null;
+      } catch (e) { return null; }
+    }));
+    const ok = ends.filter((e) => e != null);
+    return ok.length ? Math.min(...ok) : null;
+  },
+
+  /**
+   * Aus dem Live-Bild zurück: Frigate speichert Aufnahmen erst mit einigen Sekunden
+   * Verzögerung. „10 s zurück“ zählt deshalb ab der neuesten gespeicherten Aufnahme,
+   * sonst landet man im noch leeren Bereich („Keine Aufnahme“) und springt gleich wieder zu Live.
+   * Schnelles Mehrfach-Tippen wird zusammengezählt.
+   */
+  _seekFromLive(d, playing) {
+    this._liveSkip = (this._liveSkip || 0) + d;
+    this._liveSkipPlay = playing;
+    if (this._liveSkipP) return;
+    this._liveSkipP = this._latestRec().then((e) => {
+      const sum = this._liveSkip, play = this._liveSkipPlay;
+      this._liveSkip = 0;
+      this._liveSkipP = null;
+      if (this._mode !== 'live') return;
+      const n = nowS();
+      // Etwas Abstand halten, damit beim (Weiter-)Abspielen der nächste Abschnitt schon da ist
+      this._seek(Math.min(n - LIVE_MARGIN, e ?? n - 20) + sum, { playing: play });
+    });
   },
 
   _jumpEvent(dir) {

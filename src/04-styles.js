@@ -231,8 +231,9 @@ fsc-live-view.loading .lv-spin { display: block; }
 
 /* Aufnahme-Kachel */
 .rt { position: absolute; inset: 0; background: #000; }
-.rt video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fsc-fit, contain); }
-.rt.loading .spinner, .rt.buffering:not(.nodata) .spinner { display: block; }
+.rt video, .rt .rt-frz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fsc-fit, contain); }
+.rt video.rt-sb { visibility: hidden; }
+.rt.loading .spinner, .rt.buffering:not(.nodata) .spinner, .rt.edgewait .spinner { display: block; }
 .rt-msg { position: absolute; inset: 0; display: none; place-items: center; color: #9aa3ad; font-size: 13px; background: rgba(0,0,0,.55); z-index: 1; }
 .rt.nodata .rt-msg { display: grid; }
 .tile.rec .t-name::before { content: "▶ "; color: var(--fsc-accent); }
